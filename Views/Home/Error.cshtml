@@ -1,0 +1,27 @@
+﻿@{
+    int statusCode = ViewBag.StatusCode ?? 500;
+    ViewData["Title"] = $"Lỗi {statusCode}";
+}
+
+<div class="text-center py-5 my-4">
+    <div class="display-1 fw-bold text-danger mb-2">@statusCode</div>
+    @if (statusCode == 404)
+    {
+        <h3 class="fw-bold mb-3">Không tìm thấy trang hoặc tin tuyển dụng</h3>
+        <p class="text-muted mb-4">Đường dẫn không tồn tại, tin tuyển dụng đã hết hạn hoặc đã bị gỡ bỏ.</p>
+    }
+    else if (statusCode == 403)
+    {
+        <h3 class="fw-bold mb-3">Bạn không có quyền truy cập trang này</h3>
+        <p class="text-muted mb-4">Tài khoản hiện tại không được phân quyền để thực hiện thao tác này.</p>
+    }
+    else
+    {
+        <h3 class="fw-bold mb-3">Đã xảy ra lỗi hệ thống</h3>
+        <p class="text-muted mb-4">Vui lòng thử lại sau hoặc quay về trang chủ.</p>
+    }
+
+    <a asp-controller="Home" asp-action="Index" class="btn btn-primary px-4">
+        <i class="bi bi-house-door-fill me-1"></i> Về trang chủ
+    </a>
+</div>
