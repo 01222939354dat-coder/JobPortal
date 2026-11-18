@@ -1,0 +1,90 @@
+@model List<JobPortal.Models.ApplicationUser>
+@{
+    var roles = ViewBag.Roles as Dictionary<string, string> ?? new Dictionary<string, string>();
+    ViewData["Title"] = "Quản lý tài khoản";
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div class="page-title mb-0">
+            <h3 class="mb-0">Quản lý tài khoản</h3>
+            <div class="small text-muted">Danh sách người dùng Ứng viên, Nhà tuyển dụng và Quản trị viên</div>
+        </div>
+        <span class="badge bg-light text-dark border px-3 py-2">Tổng số: <strong>@Model.Count</strong> tài khoản</span>
+    </div>
+
+    <div class="card-custom p-3">
+        <div class="table-responsive">
+                <table id="usersTable" class="table table-bordered table-hover align-middle mb-0 w-100">
+                    <thead>
+                        <tr>
+                            <th>Họ tên</th>
+                            <th>Email</th>
+                            <th>Vai trò</th>
+                            <th>Ngày tạo</th>
+                            <th>Trạng thái</th>
+                            <th>Tác vụ</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var u in Model)
+                        {
+                            string roleText = roles.ContainsKey(u.Id) ? roles[u.Id] : "";
+                            bool isAdmin = roleText.Contains("Admin");
+                            <tr>
+                                <td class="fw-semibold">@u.FullName</td>
+                                <td>@u.Email</td>
+                                <td>@roleText</td>
+                                <td class="small">@u.CreatedAt.ToString("dd/MM/yyyy")</td>
+                                <td>
+                                    @if (u.IsActive)
+                                    {
+                                        <span class="badge bg-success">Hoạt động</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Đã khóa</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (!isAdmin)
+                                    {
+                                        <form asp-action="ToggleLock" asp-route-id="@u.Id" method="post"
+                                              onsubmit="return confirm('Xác nhận thao tác với tài khoản @u.Email?')">
+                                            @if (u.IsActive)
+                                            {
+                                                <button type="submit" class="btn btn-sm btn-danger">Khóa</button>
+                                            }
+                                            else
+                                            {
+                                                <button type="submit" class="btn btn-sm btn-teal">Mở khóa</button>
+                                            }
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">Quản trị viên</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            if ($.fn.DataTable) {
+                $('#usersTable').DataTable({
+                    columnDefs: [{ orderable: false, targets: 5 }],
+                    language: {
+                        url: 'https://cdn.datatables.net/plug-ins/1.13.7/i18n/vi.json'
+                    }
+                });
+            }
+        });
+    </script>
+}

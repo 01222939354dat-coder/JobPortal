@@ -1,0 +1,91 @@
+@model List<JobPortal.Models.Application>
+@{
+    ViewData["Title"] = "Hồ sơ đã nộp";
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div class="page-title mb-0">
+            <h3 class="mb-0">Hồ sơ đã nộp</h3>
+            <div class="small text-muted">Theo dõi trạng thái xử lý hồ sơ ứng tuyển của bạn</div>
+        </div>
+        <span class="badge bg-light text-dark border px-3 py-2">Tổng số: <strong>@Model.Count</strong> hồ sơ</span>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="card-custom p-4 text-center">
+            <p class="mb-3 text-muted">Bạn chưa nộp hồ sơ ứng tuyển nào.</p>
+            <div>
+                <a asp-controller="Jobs" asp-action="Index" class="btn btn-teal">Tìm việc ngay</a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="card-custom overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Tin tuyển dụng</th>
+                            <th>Công ty</th>
+                            <th>File CV</th>
+                            <th>Ngày nộp</th>
+                            <th>Trạng thái</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            bool isClosed = item.Job == null || item.Job.IsDeleted || item.Job.Status == JobStatus.Closed;
+                            <tr>
+                                <td>
+                                    @if (item.Job != null && !item.Job.IsDeleted)
+                                    {
+                                        <a asp-controller="Jobs" asp-action="Details" asp-route-id="@item.JobId" class="fw-semibold">
+                                            @item.Job.Title
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="fw-semibold">@(item.Job?.Title ?? "Tin tuyển dụng")</span>
+                                    }
+                                    @if (isClosed)
+                                    {
+                                        <span class="badge bg-secondary ms-1">Tin đã đóng</span>
+                                    }
+                                </td>
+                                <td>@item.Job?.Company?.Name</td>
+                                <td>
+                                    <a asp-action="DownloadCv" asp-route-id="@item.Id" target="_blank">
+                                        @item.OriginalFileName
+                                    </a>
+                                </td>
+                                <td>@item.AppliedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>
+                                    @if (item.Status == ApplicationStatus.Submitted)
+                                    {
+                                        <span class="badge bg-primary">Đã nộp</span>
+                                    }
+                                    else if (item.Status == ApplicationStatus.Viewed)
+                                    {
+                                        <span class="badge bg-info text-dark">Đã xem</span>
+                                    }
+                                    else if (item.Status == ApplicationStatus.Accepted)
+                                    {
+                                        <span class="badge bg-success">Chấp nhận</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger">Từ chối</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>

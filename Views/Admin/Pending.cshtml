@@ -1,0 +1,112 @@
+@model List<JobPortal.Models.Job>
+@{
+    ViewData["Title"] = "Kiểm duyệt tin tuyển dụng";
+    string currentStatus = ViewBag.CurrentStatus ?? "Pending";
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div class="page-title mb-0">
+            <h3 class="mb-0">Kiểm duyệt tin tuyển dụng</h3>
+            <div class="small text-muted">Xem xét nội dung tin trước khi hiển thị công khai</div>
+        </div>
+
+        <div class="btn-group flex-wrap">
+            <a asp-action="Pending" asp-route-status="Pending"
+               class="btn btn-sm @(currentStatus == "Pending" ? "btn-warning" : "btn-outline-warning text-dark")">
+                Chờ duyệt (@ViewBag.PendingCount)
+            </a>
+            <a asp-action="Pending" asp-route-status="Approved"
+               class="btn btn-sm @(currentStatus == "Approved" ? "btn-success" : "btn-outline-success")">
+                Đã duyệt (@ViewBag.ApprovedCount)
+            </a>
+            <a asp-action="Pending" asp-route-status="Rejected"
+               class="btn btn-sm @(currentStatus == "Rejected" ? "btn-danger" : "btn-outline-danger")">
+                Từ chối (@ViewBag.RejectedCount)
+            </a>
+            <a asp-action="Pending" asp-route-status="Closed"
+               class="btn btn-sm @(currentStatus == "Closed" ? "btn-secondary" : "btn-outline-secondary")">
+                Đã đóng (@ViewBag.ClosedCount)
+            </a>
+            <a asp-action="Pending" asp-route-status="all"
+               class="btn btn-sm @(currentStatus == "all" ? "btn-primary" : "btn-outline-primary")">
+                Tất cả (@ViewBag.TotalCount)
+            </a>
+        </div>
+    </div>
+
+    <div class="card-custom p-3">
+        <div class="table-responsive">
+                <table id="pendingTable" class="table table-bordered table-hover align-middle mb-0 w-100">
+                    <thead>
+                        <tr>
+                            <th>Tiêu đề</th>
+                            <th>Công ty</th>
+                            <th>Ngành / Địa điểm</th>
+                            <th>Ngày gửi</th>
+                            <th>Trạng thái</th>
+                            <th>Tác vụ</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">@item.Title</div>
+                                    <small class="text-muted">@item.SalaryText</small>
+                                </td>
+                                <td>@item.Company?.Name</td>
+                                <td class="small">
+                                    @item.Category?.Name <br />
+                                    <span class="text-muted">@item.Location?.Name</span>
+                                </td>
+                                <td class="small">@item.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                                <td>
+                                    @if (item.Status == JobStatus.Pending)
+                                    {
+                                        <span class="badge bg-warning text-dark">Chờ duyệt</span>
+                                    }
+                                    else if (item.Status == JobStatus.Approved)
+                                    {
+                                        <span class="badge bg-success">Đang hiển thị</span>
+                                    }
+                                    else if (item.Status == JobStatus.Rejected)
+                                    {
+                                        <span class="badge bg-danger">Bị từ chối</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Đã đóng</span>
+                                    }
+                                </td>
+                                <td class="text-nowrap">
+                                    <a class="btn btn-sm btn-teal" asp-action="Review" asp-route-id="@item.Id">Xem &amp; duyệt</a>
+                                    <form asp-action="DeleteJob" asp-route-id="@item.Id" method="post" class="d-inline"
+                                          onsubmit="return confirm('Xóa mềm tin tuyển dụng này?')">
+                                        <button type="submit" class="btn btn-sm btn-danger">Xóa</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            if ($.fn.DataTable) {
+                $('#pendingTable').DataTable({
+                    ordering: false,
+                    language: {
+                        url: 'https://cdn.datatables.net/plug-ins/1.13.7/i18n/vi.json',
+                        emptyTable: 'Không có tin tuyển dụng nào.'
+                    }
+                });
+            }
+        });
+    </script>
+}

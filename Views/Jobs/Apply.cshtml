@@ -1,0 +1,86 @@
+@model ApplyViewModel
+@{
+    ViewData["Title"] = "Nộp hồ sơ ứng tuyển";
+}
+
+<div class="container py-4" style="max-width: 720px;">
+    <div class="page-title">
+        <h3>Nộp hồ sơ ứng tuyển</h3>
+        <div class="small text-muted">Điền thông tin liên hệ và đính kèm CV cá nhân</div>
+    </div>
+
+    <div class="card-custom mb-3 p-3">
+        <h5 class="fw-bold mb-1" style="color: #0e6b5e;">@Model.Job?.Title</h5>
+        <div class="text-muted small">
+            @Model.Job?.Company?.Name | @Model.Job?.Location?.Name | <span class="salary-text">@Model.Job?.SalaryText</span>
+        </div>
+    </div>
+
+    <div class="card-custom">
+        <div class="card-custom-header">
+            <i class="bi bi-file-earmark-person me-2"></i>Thông tin ứng tuyển
+        </div>
+        <div class="p-4">
+            <form asp-action="Apply" method="post" enctype="multipart/form-data">
+                <input type="hidden" asp-for="JobId" />
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <div class="mb-3">
+                    <label asp-for="FullName" class="form-label fw-semibold"></label>
+                    <input asp-for="FullName" class="form-control" />
+                    <span asp-validation-for="FullName" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Phone" class="form-label fw-semibold"></label>
+                    <input asp-for="Phone" class="form-control" placeholder="VD: 0901234567" />
+                    <span asp-validation-for="Phone" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">File CV (.pdf, .doc, .docx - tối đa 5MB)</label>
+                    <input id="cvFileInput" type="file" name="CvFile" accept=".pdf,.doc,.docx" class="form-control" required />
+                    <span id="cvFileError" class="text-danger small d-block mt-1"></span>
+                    <span class="text-danger small">@Html.ValidationMessage("CvFile")</span>
+                </div>
+
+                <div class="mt-3">
+                    <button id="submitBtn" type="submit" class="btn btn-amber">
+                        <i class="bi bi-send-fill me-1"></i>Gửi hồ sơ
+                    </button>
+                    <a class="btn btn-outline-secondary ms-2" asp-action="Details" asp-route-id="@Model.JobId">Quay lại</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Kiểm tra đuôi file và dung lượng CV trước khi gửi lên server
+        document.getElementById('cvFileInput').addEventListener('change', function () {
+            var errorSpan = document.getElementById('cvFileError');
+            var submitBtn = document.getElementById('submitBtn');
+            errorSpan.textContent = '';
+            submitBtn.disabled = false;
+
+            if (!this.files || this.files.length === 0) return;
+
+            var file = this.files[0];
+            var fileName = file.name.toLowerCase();
+            var validExt = fileName.endsWith('.pdf') || fileName.endsWith('.doc') || fileName.endsWith('.docx');
+
+            if (!validExt) {
+                errorSpan.textContent = 'Chỉ chấp nhận file .pdf, .doc hoặc .docx.';
+                submitBtn.disabled = true;
+                return;
+            }
+
+            if (file.size > 5 * 1024 * 1024) {
+                errorSpan.textContent = 'Dung lượng file CV không được vượt quá 5MB.';
+                submitBtn.disabled = true;
+            }
+        });
+    </script>
+}

@@ -1,130 +1,161 @@
-﻿<!DOCTYPE html>
+﻿@{
+    string currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    string currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    string currentKind = Context.Request.Query["kind"].ToString();
+}
+<!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - JobPortal</title>
-
-    <!-- Bootstrap 5 CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
-    <!-- Bootstrap Icons -->
+    <title>@ViewData["Title"] - JobPortal STU</title>
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
-    <!-- DataTables Bootstrap 5 CSS (Dùng cho các trang quản trị Admin) -->
     <link href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css" rel="stylesheet" />
-    <!-- CSS tùy chỉnh của dự án -->
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
-<body class="d-flex flex-column min-vh-100 bg-light">
-    <!-- Thanh điều hướng chính theo vai trò (Role-based Navbar) -->
-    <header class="sticky-top shadow-sm">
-        <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+<body class="d-flex flex-column min-vh-100">
+    <div class="topbar-info">
+        <div class="container d-flex justify-content-between align-items-center">
+            <div>
+                <i class="bi bi-mortarboard-fill me-1 text-warning"></i>
+                <span>Cổng thông tin Tuyển dụng &amp; Việc làm | Khoa CNTT - Trường ĐH Công Nghệ Sài Gòn (STU)</span>
+            </div>
+            <div class="d-none d-md-flex align-items-center gap-3">
+                <span><i class="bi bi-telephone-fill me-1"></i> (028) 3850 5520</span>
+                <span><i class="bi bi-envelope-fill me-1"></i> tuyendung@stu.edu.vn</span>
+            </div>
+        </div>
+    </div>
+
+    <header class="sticky-top">
+        <nav class="navbar navbar-expand-lg navbar-light navbar-main">
             <div class="container">
-                <!-- Logo / Thương hiệu -->
-                <a class="navbar-brand fw-bold d-flex align-items-center" asp-controller="Home" asp-action="Index">
-                    <i class="bi bi-briefcase-fill me-2 fs-4 text-warning"></i>
-                    <span>JobPortal</span>
+                <a class="navbar-brand brand-logo" asp-controller="Home" asp-action="Index">
+                    <span class="brand-mark">
+                        <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M9 19C9 17.3431 10.3431 16 12 16H26V20H13V35H33V24H37V36C37 37.6569 35.6569 39 34 39H12C10.3431 39 9 37.6569 9 36V19Z" fill="#ffffff" />
+                            <path d="M18 16V12.5C18 11.1193 19.1193 10 20.5 10H25V13.5H21.5V16H18Z" fill="#ffffff" fill-opacity="0.88" />
+                            <path d="M19 30L39 10" stroke="#ffd08a" stroke-width="4" stroke-linecap="round" />
+                            <path d="M29 9H40V20" stroke="#ffd08a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </span>
+                    <span class="brand-text">
+                        <span class="brand-title">
+                            <span class="word-job">Job</span><span class="word-portal">Portal</span>
+                            <span class="brand-badge-stu">STU</span>
+                        </span>
+                        <span class="brand-subtitle">Cổng Việc làm &amp; Tuyển dụng</span>
+                    </span>
                 </a>
 
-                <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Mở menu">
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
                     <span class="navbar-toggler-icon"></span>
                 </button>
 
-                <div class="collapse navbar-collapse" id="mainNavbar">
-                    <!-- Menu bên trái: Điều hướng chức năng theo từng vai trò -->
-                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <div class="collapse navbar-collapse" id="mainNav">
+                    <ul class="navbar-nav me-auto gap-1 mt-2 mt-lg-0">
                         <li class="nav-item">
-                            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Home" ? "active fw-semibold" : "")"
+                            <a class="nav-link @(currentController == "Home" && currentAction == "Index" ? "active" : "")"
                                asp-controller="Home" asp-action="Index">
+                                <i class="bi bi-house-door me-1"></i>Trang chủ
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link @(currentController == "Jobs" ? "active" : "")"
+                               asp-controller="Jobs" asp-action="Index">
                                 <i class="bi bi-search me-1"></i>Tìm việc làm
                             </a>
                         </li>
 
-                        @if (User.Identity?.IsAuthenticated == true)
+                        @if (User.IsInRole("Candidate"))
                         {
-                            if (User.IsInRole("Candidate"))
-                            {
-                                <li class="nav-item">
-                                    <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Candidate" ? "active fw-semibold" : "")"
-                                       asp-controller="Candidate" asp-action="MyApplications">
-                                        <i class="bi bi-file-earmark-person me-1"></i>Hồ sơ đã nộp
-                                    </a>
-                                </li>
-                            }
-                            else if (User.IsInRole("Employer"))
-                            {
-                                <li class="nav-item">
-                                    <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "MyJobs" ? "active fw-semibold" : "")"
-                                       asp-controller="Employer" asp-action="MyJobs">
-                                        <i class="bi bi-card-list me-1"></i>Tin của tôi
-                                    </a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "CreateJob" ? "active fw-semibold" : "")"
-                                       asp-controller="Employer" asp-action="CreateJob">
-                                        <i class="bi bi-plus-circle me-1"></i>Đăng tin mới
-                                    </a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "CompanyProfile" ? "active fw-semibold" : "")"
-                                       asp-controller="Employer" asp-action="CompanyProfile">
-                                        <i class="bi bi-building me-1"></i>Hồ sơ công ty
-                                    </a>
-                                </li>
-                            }
-                            else if (User.IsInRole("Admin"))
-                            {
-                                <li class="nav-item">
-                                    <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Post" ? "active fw-semibold" : "")"
-                                       asp-controller="Post" asp-action="Index">
-                                        <i class="bi bi-file-earmark-check me-1"></i>Kiểm duyệt tin
-                                    </a>
-                                </li>
-                                <li class="nav-item dropdown">
-                                    <a class="nav-link dropdown-toggle @(ViewContext.RouteData.Values["controller"]?.ToString() is "Category" or "Location" ? "active fw-semibold" : "")"
-                                       href="#" id="adminCategoryDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                        <i class="bi bi-folder2-open me-1"></i>Danh mục
-                                    </a>
-                                    <ul class="dropdown-menu shadow-sm border-0" aria-labelledby="adminCategoryDropdown">
-                                        <li>
-                                            <a class="dropdown-item" asp-controller="Category" asp-action="Index">
-                                                <i class="bi bi-tags me-2 text-primary"></i>Quản lý Ngành nghề
-                                            </a>
-                                        </li>
-                                        <li>
-                                            <a class="dropdown-item" asp-controller="Location" asp-action="Index">
-                                                <i class="bi bi-geo-alt me-2 text-danger"></i>Quản lý Địa điểm
-                                            </a>
-                                        </li>
-                                    </ul>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "User" ? "active fw-semibold" : "")"
-                                       asp-controller="User" asp-action="Index">
-                                        <i class="bi bi-people me-1"></i>Tài khoản
-                                    </a>
-                                </li>
-                            }
+                            <li class="nav-item">
+                                <a class="nav-link @(currentController == "Candidate" ? "active" : "")"
+                                   asp-controller="Candidate" asp-action="Applications">
+                                    <i class="bi bi-file-earmark-check me-1"></i>Hồ sơ đã nộp
+                                </a>
+                            </li>
+                        }
+
+                        @if (User.IsInRole("Employer"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link @(currentController == "Employer" && (currentAction == "Jobs" || currentAction == "Edit" || currentAction == "Applications") ? "active" : "")"
+                                   asp-controller="Employer" asp-action="Jobs">
+                                    <i class="bi bi-card-list me-1"></i>Tin của tôi
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @(currentController == "Employer" && currentAction == "Create" ? "active" : "")"
+                                   asp-controller="Employer" asp-action="Create">
+                                    <i class="bi bi-plus-circle me-1"></i>Đăng tin mới
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @(currentController == "Employer" && currentAction == "Profile" ? "active" : "")"
+                                   asp-controller="Employer" asp-action="Profile">
+                                    <i class="bi bi-building me-1"></i>Hồ sơ công ty
+                                </a>
+                            </li>
+                        }
+
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link @(currentController == "Admin" && (currentAction == "Pending" || currentAction == "Review") ? "active" : "")"
+                                   asp-controller="Admin" asp-action="Pending">
+                                    <i class="bi bi-shield-check me-1"></i>Duyệt tin
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @(currentController == "Admin" && currentAction == "Lookup" && currentKind != "location" ? "active" : "")"
+                                   asp-controller="Admin" asp-action="Lookup" asp-route-kind="category">
+                                    <i class="bi bi-tags me-1"></i>Ngành nghề
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @(currentController == "Admin" && currentAction == "Lookup" && currentKind == "location" ? "active" : "")"
+                                   asp-controller="Admin" asp-action="Lookup" asp-route-kind="location">
+                                    <i class="bi bi-geo-alt me-1"></i>Địa điểm
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @(currentController == "Admin" && currentAction == "Users" ? "active" : "")"
+                                   asp-controller="Admin" asp-action="Users">
+                                    <i class="bi bi-people me-1"></i>Tài khoản
+                                </a>
+                            </li>
                         }
                     </ul>
 
-                    <!-- Menu bên phải: Xác thực & Thông tin người dùng -->
-                    <ul class="navbar-nav ms-auto align-items-lg-center gap-2">
-                        @if (User.Identity?.IsAuthenticated == true)
+                    <ul class="navbar-nav align-items-lg-center gap-2 mt-2 mt-lg-0">
+                        @if (User.Identity != null && User.Identity.IsAuthenticated)
                         {
-                            var roleBadge = User.IsInRole("Admin") ? "Admin"
-                            : User.IsInRole("Employer") ? "Nhà tuyển dụng"
-                            : "Ứng viên";
+                            string roleName = "Ứng viên";
+                            string roleBadgeClass = "bg-primary";
+                            if (User.IsInRole("Admin"))
+                            {
+                                roleName = "Quản trị viên";
+                                roleBadgeClass = "bg-danger";
+                            }
+                            else if (User.IsInRole("Employer"))
+                            {
+                                roleName = "Nhà tuyển dụng";
+                                roleBadgeClass = "bg-warning text-dark";
+                            }
 
                             <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle text-white d-flex align-items-center" href="#" id="userAccountDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                    <i class="bi bi-person-circle fs-5 me-2"></i>
-                                    <span class="me-1">@User.Identity.Name</span>
-                                    <span class="badge bg-warning text-dark ms-1">@roleBadge</span>
+                                <a class="nav-link dropdown-toggle fw-semibold d-flex align-items-center" href="#" id="userMenu" role="button" data-bs-toggle="dropdown">
+                                    <i class="bi bi-person-circle me-1 fs-6"></i>
+                                    <span>@User.Identity.Name</span>
+                                    <span class="badge @roleBadgeClass ms-2">@roleName</span>
                                 </a>
-                                <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0" aria-labelledby="userAccountDropdown">
+                                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
                                     <li>
                                         <a class="dropdown-item" asp-controller="Account" asp-action="ChangePassword">
-                                            <i class="bi bi-key me-2 text-secondary"></i>Đổi mật khẩu
+                                            <i class="bi bi-key me-2"></i>Đổi mật khẩu
                                         </a>
                                     </li>
                                     <li><hr class="dropdown-divider" /></li>
@@ -141,13 +172,13 @@
                         else
                         {
                             <li class="nav-item">
-                                <a class="btn btn-outline-light btn-sm px-3" asp-controller="Account" asp-action="Login">
+                                <a class="btn btn-outline-teal btn-sm px-3" asp-controller="Account" asp-action="Login">
                                     <i class="bi bi-box-arrow-in-right me-1"></i>Đăng nhập
                                 </a>
                             </li>
                             <li class="nav-item">
-                                <a class="btn btn-warning btn-sm fw-semibold px-3 text-dark" asp-controller="Account" asp-action="Register">
-                                    <i class="bi bi-person-plus-fill me-1"></i>Đăng ký
+                                <a class="btn btn-amber btn-sm px-3" asp-controller="Account" asp-action="Register">
+                                    <i class="bi bi-person-plus me-1"></i>Đăng ký
                                 </a>
                             </li>
                         }
@@ -157,32 +188,95 @@
         </nav>
     </header>
 
-    <!-- Nội dung chính của từng trang -->
-    <main role="main" class="container my-4 flex-grow-1">
+    <main class="flex-grow-1">
+        @if (TempData["Success"] != null)
+        {
+            <div class="container mt-3">
+                <div class="alert alert-success alert-dismissible fade show">
+                    <i class="bi bi-check-circle-fill me-2"></i>@TempData["Success"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            </div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="container mt-3">
+                <div class="alert alert-danger alert-dismissible fade show">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["Error"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            </div>
+        }
+        @if (TempData["Info"] != null)
+        {
+            <div class="container mt-3">
+                <div class="alert alert-info alert-dismissible fade show">
+                    <i class="bi bi-info-circle-fill me-2"></i>@TempData["Info"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            </div>
+        }
+
         @RenderBody()
     </main>
 
-    <!-- Footer -->
-    <footer class="bg-white border-top py-4 mt-auto">
+    <footer class="footer-section mt-5 pt-4 pb-3">
         <div class="container">
-            <div class="row align-items-center gy-2">
-                <div class="col-md-6 text-center text-md-start">
-                    <span class="fw-bold text-primary"><i class="bi bi-briefcase-fill me-1"></i>JobPortal</span>
-                    <span class="text-muted small ms-2">&copy; 2026 - Hệ thống Cổng thông tin Tuyển dụng Trực tuyến</span>
+            <div class="row g-4 pb-3 border-bottom border-secondary">
+                <div class="col-md-5">
+                    <div class="brand-logo brand-logo-footer mb-2">
+                        <span class="brand-mark">
+                            <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M9 19C9 17.3431 10.3431 16 12 16H26V20H13V35H33V24H37V36C37 37.6569 35.6569 39 34 39H12C10.3431 39 9 37.6569 9 36V19Z" fill="#ffffff" />
+                                <path d="M18 16V12.5C18 11.1193 19.1193 10 20.5 10H25V13.5H21.5V16H18Z" fill="#ffffff" fill-opacity="0.88" />
+                                <path d="M19 30L39 10" stroke="#ffd08a" stroke-width="4" stroke-linecap="round" />
+                                <path d="M29 9H40V20" stroke="#ffd08a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                        </span>
+                        <span class="brand-text">
+                            <span class="brand-title">
+                                <span class="word-job">Job</span><span class="word-portal">Portal</span>
+                                <span class="brand-badge-stu">STU</span>
+                            </span>
+                            <span class="brand-subtitle">Cổng Việc làm &amp; Tuyển dụng</span>
+                        </span>
+                    </div>
+                    <p class="small mb-2">
+                        Hệ thống kết nối Sinh viên - Ứng viên CNTT với Doanh nghiệp tuyển dụng. Đồ án Chuyên ngành Công nghệ Thông tin trên nền tảng ASP.NET Core MVC.
+                    </p>
+                    <p class="small mb-0">
+                        <i class="bi bi-geo-alt-fill me-1 text-warning"></i> 180 Cao Lỗ, Phường 4, Quận 8, TP. Hồ Chí Minh
+                    </p>
                 </div>
-                <div class="col-md-6 text-center text-md-end small text-muted">
-                    Đồ án Chuyên ngành Công nghệ Thông tin &bull; ASP.NET Core MVC
+                <div class="col-md-4">
+                    <h6 class="text-white fw-bold mb-2">Liên kết nhanh</h6>
+                    <ul class="list-unstyled small mb-0">
+                        <li class="mb-1"><a asp-controller="Home" asp-action="Index"><i class="bi bi-chevron-right me-1"></i>Trang chủ</a></li>
+                        <li class="mb-1"><a asp-controller="Jobs" asp-action="Index"><i class="bi bi-chevron-right me-1"></i>Tìm việc làm</a></li>
+                        <li class="mb-1"><a asp-controller="Account" asp-action="Register"><i class="bi bi-chevron-right me-1"></i>Đăng ký tài khoản</a></li>
+                        <li><a asp-controller="Home" asp-action="Privacy"><i class="bi bi-chevron-right me-1"></i>Chính sách &amp; Bảo mật</a></li>
+                    </ul>
                 </div>
+                <div class="col-md-3">
+                    <h6 class="text-white fw-bold mb-2">Hỗ trợ sinh viên &amp; DN</h6>
+                    <ul class="list-unstyled small mb-0">
+                        <li class="mb-1"><i class="bi bi-envelope me-1"></i> tuyendung@stu.edu.vn</li>
+                        <li class="mb-1"><i class="bi bi-telephone me-1"></i> (028) 3850 5520</li>
+                        <li><i class="bi bi-clock me-1"></i> Thứ 2 - Thứ 7 (08:00 - 17:00)</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-center pt-3 small">
+                <span>&copy; 2026 JobPortal - Khoa CNTT, Trường Đại học Công Nghệ Sài Gòn (STU)</span>
+                <span>Phiên bản Đồ án Sinh viên Năm 4 - .NET 8</span>
             </div>
         </div>
     </footer>
 
-    <!-- Thư viện JavaScript: jQuery, Bootstrap 5 Bundle, DataTables -->
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
-
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

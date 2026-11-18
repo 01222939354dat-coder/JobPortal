@@ -1,141 +1,132 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using JobPortal.Models;
+using JobPortal.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
-using JobPortal.Data;
-using JobPortal.Models.Entities;
-using JobPortal.Models.Enums;
-using JobPortal.Models.ViewModels;
 
 namespace JobPortal.Controllers
 {
     [Authorize(Roles = "Employer")]
     public class EmployerController : Controller
     {
-        private readonly ApplicationDbContext _context;
+        private readonly JobPortalContext _db;
         private readonly UserManager<ApplicationUser> _userManager;
-        private readonly IWebHostEnvironment _env;
+        private readonly FileStorageService _files;
 
-        public EmployerController(
-            ApplicationDbContext context,
-            UserManager<ApplicationUser> userManager,
-            IWebHostEnvironment env)
+        public EmployerController(JobPortalContext db, UserManager<ApplicationUser> userManager, FileStorageService files)
         {
-            _context = context;
+            _db = db;
             _userManager = userManager;
-            _env = env;
+            _files = files;
         }
 
-        // ==================== UC07: QUẢN LÝ HỒ SƠ CÔNG TY (M08) ====================
-        [HttpGet]
-        public async Task<IActionResult> CompanyProfile()
+        private string GetCurrentUserId()
         {
-            var userId = _userManager.GetUserId(User)!;
-            var company = await _context.Companies.FirstOrDefaultAsync(c => c.UserId == userId);
-
-            var model = company == null
-                ? new CompanyProfileViewModel()
-                : new CompanyProfileViewModel
-                {
-                    Id = company.Id,
-                    Name = company.Name,
-                    Address = company.Address,
-                    Description = company.Description,
-                    ExistingLogoPath = company.LogoPath
-                };
-
-            return View(model);
+            return _userManager.GetUserId(User)!;
         }
 
+        private async Task<Company?> GetMyCompanyAsync()
+        {
+            string userId = GetCurrentUserId();
+            return await _db.Companies.FirstOrDefaultAsync(c => c.UserId == userId);
+        }
+
+        private async Task LoadDropdownsAsync(int? categoryId = null, int? locationId = null)
+        {
+            var categories = await _db.Categories.OrderBy(c => c.Name).ToListAsync();
+            var locations = await _db.Locations.OrderBy(l => l.Name).ToListAsync();
+
+            ViewBag.Categories = new SelectList(categories, "Id", "Name", categoryId);
+            ViewBag.Locations = new SelectList(locations, "Id", "Name", locationId);
+        }
+
+        private void ValidateJob(Job job)
+        {
+            if (job.SalaryMin != null && job.SalaryMax != null && job.SalaryMin > job.SalaryMax)
+            {
+                ModelState.AddModelError("SalaryMax", "Mức lương tối đa phải lớn hơn hoặc bằng mức lương tối thiểu.");
+            }
+
+            if (job.Deadline.Date <= DateTime.Today)
+            {
+                ModelState.AddModelError("Deadline", "Hạn nộp hồ sơ phải sau ngày hôm nay.");
+            }
+        }
+
+        // Hiển thị form Hồ sơ công ty
+        [HttpGet]
+        public async Task<IActionResult> Profile()
+        {
+            var company = await GetMyCompanyAsync();
+            if (company == null)
+            {
+                return View(new Company());
+            }
+            return View(company);
+        }
+
+        // Lưu thông tin Hồ sơ công ty
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> CompanyProfile(CompanyProfileViewModel model)
+        public async Task<IActionResult> Profile(Company input, IFormFile? logoFile)
         {
-            var userId = _userManager.GetUserId(User)!;
-            var company = await _context.Companies.FirstOrDefaultAsync(c => c.UserId == userId);
-            model.ExistingLogoPath = company?.LogoPath;
+            var company = await GetMyCompanyAsync();
 
-            // Kiểm tra file logo (.jpg, .png, dưới 2MB - UC07)
-            string? newLogoPath = null;
-            if (model.LogoFile != null && model.LogoFile.Length > 0)
+            if (logoFile != null && logoFile.Length > 0)
             {
-                var allowedExtensions = new[] { ".jpg", ".jpeg", ".png" };
-                var ext = Path.GetExtension(model.LogoFile.FileName).ToLowerInvariant();
-
-                if (!allowedExtensions.Contains(ext))
+                string? err = _files.ValidateLogo(logoFile);
+                if (err != null)
                 {
-                    ModelState.AddModelError("LogoFile", "Logo chỉ chấp nhận định dạng .jpg hoặc .png.");
-                }
-                else if (model.LogoFile.Length > 2 * 1024 * 1024)
-                {
-                    ModelState.AddModelError("LogoFile", "Dung lượng logo không được vượt quá 2MB.");
-                }
-                else
-                {
-                    var uploadDir = Path.Combine(_env.WebRootPath, "uploads", "logos");
-                    Directory.CreateDirectory(uploadDir);
-
-                    var fileName = $"{Guid.NewGuid()}{ext}";
-                    var fullPath = Path.Combine(uploadDir, fileName);
-
-                    using (var stream = new FileStream(fullPath, FileMode.Create))
-                    {
-                        await model.LogoFile.CopyToAsync(stream);
-                    }
-
-                    newLogoPath = $"/uploads/logos/{fileName}";
+                    ModelState.AddModelError("logoFile", err);
                 }
             }
 
             if (!ModelState.IsValid)
-                return View(model);
+            {
+                if (company != null)
+                {
+                    input.LogoPath = company.LogoPath;
+                }
+                return View(input);
+            }
 
             if (company == null)
             {
                 company = new Company
                 {
-                    UserId = userId,
-                    Name = model.Name.Trim(),
-                    Address = model.Address?.Trim(),
-                    Description = model.Description?.Trim(),
-                    LogoPath = newLogoPath,
+                    UserId = GetCurrentUserId(),
                     CreatedAt = DateTime.Now
                 };
-                _context.Companies.Add(company);
-            }
-            else
-            {
-                company.Name = model.Name.Trim();
-                company.Address = model.Address?.Trim();
-                company.Description = model.Description?.Trim();
-                if (newLogoPath != null)
-                {
-                    company.LogoPath = newLogoPath;
-                }
+                _db.Companies.Add(company);
             }
 
-            await _context.SaveChangesAsync();
+            company.Name = input.Name.Trim();
+            company.Description = input.Description?.Trim();
+            company.Address = input.Address?.Trim();
+
+            if (logoFile != null && logoFile.Length > 0)
+            {
+                company.LogoPath = await _files.SaveLogoAsync(logoFile);
+            }
+
+            await _db.SaveChangesAsync();
             TempData["Success"] = "Lưu hồ sơ công ty thành công!";
-            return RedirectToAction(nameof(MyJobs));
+            return RedirectToAction("Jobs");
         }
 
-        // ==================== UC08: DANH SÁCH TIN CỦA TÔI (M09) ====================
-        [HttpGet]
-        public async Task<IActionResult> MyJobs()
+        // Danh sách tin tuyển dụng của nhà tuyển dụng hiện tại
+        public async Task<IActionResult> Jobs()
         {
-            var userId = _userManager.GetUserId(User)!;
-            var company = await _context.Companies.FirstOrDefaultAsync(c => c.UserId == userId);
-
-            // Bắt buộc tạo hồ sơ công ty trước khi đăng/quản lý tin (UC07)
+            var company = await GetMyCompanyAsync();
             if (company == null)
             {
-                TempData["Info"] = "Bạn cần tạo hồ sơ công ty trước khi đăng tin tuyển dụng.";
-                return RedirectToAction(nameof(CompanyProfile));
+                TempData["Error"] = "Vui lòng tạo hồ sơ công ty trước khi đăng tin.";
+                return RedirectToAction("Profile");
             }
 
-            var jobs = await _context.Jobs
-                .AsNoTracking()
+            var jobs = await _db.Jobs
                 .Include(j => j.Category)
                 .Include(j => j.Location)
                 .Include(j => j.Applications)
@@ -147,332 +138,356 @@ namespace JobPortal.Controllers
             return View(jobs);
         }
 
-        // ==================== UC08: ĐĂNG TIN MỚI (M10) ====================
+        // Hiển thị form Đăng tin mới
         [HttpGet]
-        public async Task<IActionResult> CreateJob()
+        public async Task<IActionResult> Create()
         {
-            var userId = _userManager.GetUserId(User)!;
-            var company = await _context.Companies.FirstOrDefaultAsync(c => c.UserId == userId);
-
+            var company = await GetMyCompanyAsync();
             if (company == null)
             {
                 TempData["Info"] = "Bạn cần hoàn tất hồ sơ công ty trước khi đăng tin.";
-                return RedirectToAction(nameof(CompanyProfile));
+                return RedirectToAction("Profile");
             }
 
-            await PopulateDropdownsAsync();
-            return View(new JobFormViewModel());
+            await LoadDropdownsAsync();
+            return View("JobForm", new Job());
         }
 
+        // Xử lý lưu tin tuyển dụng mới (mặc định trạng thái Pending)
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> CreateJob(JobFormViewModel model)
+        public async Task<IActionResult> Create(Job job)
         {
-            var userId = _userManager.GetUserId(User)!;
-            var company = await _context.Companies.FirstOrDefaultAsync(c => c.UserId == userId);
-
+            var company = await GetMyCompanyAsync();
             if (company == null)
-                return RedirectToAction(nameof(CompanyProfile));
-
-            ValidateJobForm(model);
-
-            if (!ModelState.IsValid)
             {
-                await PopulateDropdownsAsync(model.CategoryId, model.LocationId);
-                return View(model);
+                return RedirectToAction("Profile");
             }
 
-            var job = new Job
-            {
-                CompanyId = company.Id,
-                CategoryId = model.CategoryId,
-                LocationId = model.LocationId,
-                Title = model.Title.Trim(),
-                Description = model.Description.Trim(),
-                Requirements = model.Requirements?.Trim(),
-                SalaryMin = model.SalaryMin,
-                SalaryMax = model.SalaryMax,
-                Deadline = model.Deadline.Date.AddHours(23).AddMinutes(59),
-                Status = JobStatus.Pending, // Mặc định chờ Admin duyệt
-                IsDeleted = false,
-                CreatedAt = DateTime.Now,
-                UpdatedAt = DateTime.Now
-            };
-
-            _context.Jobs.Add(job);
-            await _context.SaveChangesAsync();
-
-            TempData["Success"] = "Đăng tin thành công! Tin của bạn đang chờ Quản trị viên kiểm duyệt.";
-            return RedirectToAction(nameof(MyJobs));
-        }
-
-        // ==================== UC08: SỬA TIN TUYỂN DỤNG (M10) ====================
-        [HttpGet]
-        public async Task<IActionResult> EditJob(int id)
-        {
-            var userId = _userManager.GetUserId(User)!;
-            var job = await _context.Jobs
-                .Include(j => j.Company)
-                .FirstOrDefaultAsync(j => j.Id == id);
-
-            if (job == null)
-                return NotFound();
-
-            // Chống IDOR: Chỉ chủ sở hữu tin mới được phép sửa
-            if (job.Company?.UserId != userId)
-                return Forbid();
-
-            var model = new JobFormViewModel
-            {
-                Id = job.Id,
-                Title = job.Title,
-                CategoryId = job.CategoryId,
-                LocationId = job.LocationId,
-                Description = job.Description,
-                Requirements = job.Requirements,
-                SalaryMin = job.SalaryMin,
-                SalaryMax = job.SalaryMax,
-                Deadline = job.Deadline.Date,
-                CurrentStatus = job.Status.ToString(),
-                RejectReason = job.RejectReason
-            };
-
-            await PopulateDropdownsAsync(job.CategoryId, job.LocationId);
-            return View(model);
-        }
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> EditJob(int id, JobFormViewModel model)
-        {
-            if (id != model.Id)
-                return BadRequest();
-
-            var userId = _userManager.GetUserId(User)!;
-            var job = await _context.Jobs
-                .Include(j => j.Company)
-                .FirstOrDefaultAsync(j => j.Id == id);
-
-            if (job == null)
-                return NotFound();
-
-            // Chống IDOR
-            if (job.Company?.UserId != userId)
-                return Forbid();
-
-            ValidateJobForm(model);
-
+            ValidateJob(job);
             if (!ModelState.IsValid)
             {
-                model.CurrentStatus = job.Status.ToString();
-                model.RejectReason = job.RejectReason;
-                await PopulateDropdownsAsync(model.CategoryId, model.LocationId);
-                return View(model);
+                await LoadDropdownsAsync(job.CategoryId, job.LocationId);
+                return View("JobForm", job);
             }
 
-            job.Title = model.Title.Trim();
-            job.CategoryId = model.CategoryId;
-            job.LocationId = model.LocationId;
-            job.Description = model.Description.Trim();
-            job.Requirements = model.Requirements?.Trim();
-            job.SalaryMin = model.SalaryMin;
-            job.SalaryMax = model.SalaryMax;
-            job.Deadline = model.Deadline.Date.AddHours(23).AddMinutes(59);
+            job.CompanyId = company.Id;
+            job.Title = job.Title.Trim();
+            job.Description = job.Description.Trim();
+            job.Requirements = job.Requirements?.Trim();
+            job.Deadline = job.Deadline.Date.AddHours(23).AddMinutes(59);
+            job.Status = JobStatus.Pending;
+            job.IsDeleted = false;
+            job.CreatedAt = DateTime.Now;
             job.UpdatedAt = DateTime.Now;
 
-            // Quy tắc UC08 (5a): Sửa tin Approved hoặc Rejected thì quay về Pending để duyệt lại
+            _db.Jobs.Add(job);
+            await _db.SaveChangesAsync();
+
+            TempData["Success"] = "Đăng tin thành công! Tin đang chờ Admin kiểm duyệt.";
+            return RedirectToAction("Jobs");
+        }
+
+        // Hiển thị form Sửa tin tuyển dụng
+        [HttpGet]
+        public async Task<IActionResult> Edit(int id)
+        {
+            var company = await GetMyCompanyAsync();
+            if (company == null)
+            {
+                return RedirectToAction("Profile");
+            }
+
+            var job = await _db.Jobs.FirstOrDefaultAsync(j => j.Id == id);
+            if (job == null)
+            {
+                return NotFound();
+            }
+
+            if (job.CompanyId != company.Id)
+            {
+                return Forbid();
+            }
+
+            await LoadDropdownsAsync(job.CategoryId, job.LocationId);
+            return View("JobForm", job);
+        }
+
+        // Xử lý cập nhật tin (tin Approved hoặc Rejected quay về Pending để duyệt lại)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(int id, Job input)
+        {
+            var company = await GetMyCompanyAsync();
+            if (company == null)
+            {
+                return RedirectToAction("Profile");
+            }
+
+            var job = await _db.Jobs.FirstOrDefaultAsync(j => j.Id == id);
+            if (job == null)
+            {
+                return NotFound();
+            }
+
+            if (job.CompanyId != company.Id)
+            {
+                return Forbid();
+            }
+
+            ValidateJob(input);
+            if (!ModelState.IsValid)
+            {
+                await LoadDropdownsAsync(input.CategoryId, input.LocationId);
+                input.Id = id;
+                input.Status = job.Status;
+                input.RejectReason = job.RejectReason;
+                return View("JobForm", input);
+            }
+
+            job.Title = input.Title.Trim();
+            job.Description = input.Description.Trim();
+            job.Requirements = input.Requirements?.Trim();
+            job.SalaryMin = input.SalaryMin;
+            job.SalaryMax = input.SalaryMax;
+            job.Deadline = input.Deadline.Date.AddHours(23).AddMinutes(59);
+            job.CategoryId = input.CategoryId;
+            job.LocationId = input.LocationId;
+
             if (job.Status == JobStatus.Approved || job.Status == JobStatus.Rejected)
             {
                 job.Status = JobStatus.Pending;
                 job.RejectReason = null;
             }
 
-            await _context.SaveChangesAsync();
-            TempData["Success"] = "Cập nhật tin tuyển dụng thành công! Tin đang ở trạng thái chờ duyệt.";
-            return RedirectToAction(nameof(MyJobs));
+            job.UpdatedAt = DateTime.Now;
+            await _db.SaveChangesAsync();
+
+            TempData["Success"] = "Cập nhật tin thành công! Tin sẽ được Admin duyệt lại.";
+            return RedirectToAction("Jobs");
         }
 
-        // ==================== UC08: ĐÓNG TIN & XÓA MỀM TIN ====================
+        // Đóng tin tuyển dụng để ngừng nhận hồ sơ
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> CloseJob(int id)
+        public async Task<IActionResult> Close(int id)
         {
-            var userId = _userManager.GetUserId(User)!;
-            var job = await _context.Jobs
-                .Include(j => j.Company)
-                .FirstOrDefaultAsync(j => j.Id == id);
+            var company = await GetMyCompanyAsync();
+            if (company == null)
+            {
+                return RedirectToAction("Profile");
+            }
 
+            var job = await _db.Jobs.FirstOrDefaultAsync(j => j.Id == id);
             if (job == null)
+            {
                 return NotFound();
+            }
 
-            if (job.Company?.UserId != userId)
+            if (job.CompanyId != company.Id)
+            {
                 return Forbid();
+            }
 
             if (job.Status != JobStatus.Approved)
             {
-                TempData["Error"] = "Chỉ có thể đóng các tin đang ở trạng thái Đã duyệt.";
-                return RedirectToAction(nameof(MyJobs));
+                TempData["Error"] = "Chỉ có thể đóng các tin đang ở trạng thái Đang hiển thị.";
+                return RedirectToAction("Jobs");
             }
 
             job.Status = JobStatus.Closed;
             job.UpdatedAt = DateTime.Now;
-            await _context.SaveChangesAsync();
+            await _db.SaveChangesAsync();
 
-            TempData["Success"] = $"Đã đóng tin tuyển dụng \"{job.Title}\".";
-            return RedirectToAction(nameof(MyJobs));
+            TempData["Success"] = "Đã đóng tin tuyển dụng \"" + job.Title + "\".";
+            return RedirectToAction("Jobs");
         }
 
+        // Xóa mềm tin tuyển dụng
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteJob(int id)
+        public async Task<IActionResult> Delete(int id)
         {
-            var userId = _userManager.GetUserId(User)!;
-            var job = await _context.Jobs
-                .Include(j => j.Company)
-                .FirstOrDefaultAsync(j => j.Id == id);
+            var company = await GetMyCompanyAsync();
+            if (company == null)
+            {
+                return RedirectToAction("Profile");
+            }
 
+            var job = await _db.Jobs.FirstOrDefaultAsync(j => j.Id == id);
             if (job == null)
+            {
                 return NotFound();
+            }
 
-            if (job.Company?.UserId != userId)
+            if (job.CompanyId != company.Id)
+            {
                 return Forbid();
+            }
 
-            // Xóa mềm: giữ nguyên lịch sử hồ sơ ứng tuyển của ứng viên
             job.IsDeleted = true;
             job.UpdatedAt = DateTime.Now;
-            await _context.SaveChangesAsync();
+            await _db.SaveChangesAsync();
 
-            TempData["Success"] = $"Đã xóa tin tuyển dụng \"{job.Title}\".";
-            return RedirectToAction(nameof(MyJobs));
+            TempData["Success"] = "Đã xóa tin tuyển dụng \"" + job.Title + "\" (hồ sơ ứng tuyển vẫn được giữ).";
+            return RedirectToAction("Jobs");
         }
 
-        // ==================== UC09: XEM HỒ SƠ ỨNG TUYỂN & TẢI CV (M11) ====================
-        [HttpGet]
-        public async Task<IActionResult> JobApplications(int id)
+        // Xem danh sách hồ sơ ứng tuyển của 1 tin
+        public async Task<IActionResult> Applications(int id, string status = "all")
         {
-            var userId = _userManager.GetUserId(User)!;
-            var job = await _context.Jobs
-                .Include(j => j.Company)
-                .Include(j => j.Applications)
-                .FirstOrDefaultAsync(j => j.Id == id);
+            var company = await GetMyCompanyAsync();
+            if (company == null)
+            {
+                return RedirectToAction("Profile");
+            }
 
+            var job = await _db.Jobs.FirstOrDefaultAsync(j => j.Id == id);
             if (job == null)
+            {
                 return NotFound();
+            }
 
-            // Chống IDOR: Chỉ chủ tin mới được xem danh sách ứng viên
-            if (job.Company?.UserId != userId)
+            if (job.CompanyId != company.Id)
+            {
                 return Forbid();
+            }
+
+            var allApps = await _db.Applications
+                .Where(a => a.JobId == id)
+                .OrderByDescending(a => a.AppliedAt)
+                .ToListAsync();
 
             ViewBag.Job = job;
-            var applications = job.Applications
-                .OrderByDescending(a => a.AppliedAt)
-                .ToList();
+            ViewBag.TotalCount = allApps.Count;
+            ViewBag.SubmittedCount = allApps.Count(a => a.Status == ApplicationStatus.Submitted);
+            ViewBag.ViewedCount = allApps.Count(a => a.Status == ApplicationStatus.Viewed);
+            ViewBag.AcceptedCount = allApps.Count(a => a.Status == ApplicationStatus.Accepted);
+            ViewBag.RejectedCount = allApps.Count(a => a.Status == ApplicationStatus.Rejected);
 
-            return View(applications);
+            if (status == "Submitted")
+            {
+                ViewBag.CurrentStatus = "Submitted";
+                return View(allApps.Where(a => a.Status == ApplicationStatus.Submitted).ToList());
+            }
+            else if (status == "Viewed")
+            {
+                ViewBag.CurrentStatus = "Viewed";
+                return View(allApps.Where(a => a.Status == ApplicationStatus.Viewed).ToList());
+            }
+            else if (status == "Accepted")
+            {
+                ViewBag.CurrentStatus = "Accepted";
+                return View(allApps.Where(a => a.Status == ApplicationStatus.Accepted).ToList());
+            }
+            else if (status == "Rejected")
+            {
+                ViewBag.CurrentStatus = "Rejected";
+                return View(allApps.Where(a => a.Status == ApplicationStatus.Rejected).ToList());
+            }
+
+            ViewBag.CurrentStatus = "all";
+            return View(allApps);
         }
 
+        // Tải file CV về máy
         [HttpGet]
-        public async Task<IActionResult> DownloadCv(int id)
+        public async Task<IActionResult> Download(int id)
         {
-            var userId = _userManager.GetUserId(User)!;
-            var application = await _context.Applications
+            return await ServeCvAsync(id, false);
+        }
+
+        // Mở xem trực tiếp file CV PDF trên trình duyệt
+        [HttpGet]
+        public async Task<IActionResult> ViewCv(int id)
+        {
+            return await ServeCvAsync(id, true);
+        }
+
+        private async Task<IActionResult> ServeCvAsync(int id, bool inline)
+        {
+            var app = await _db.Applications
                 .IgnoreQueryFilters()
                 .Include(a => a.Job)
-                    .ThenInclude(j => j!.Company)
                 .FirstOrDefaultAsync(a => a.Id == id);
 
-            if (application == null || application.Job?.Company == null)
+            if (app == null)
+            {
                 return NotFound();
+            }
 
-            // Chống IDOR: Chỉ chủ tin tuyển dụng mới được tải CV
-            if (application.Job.Company.UserId != userId)
+            var company = await GetMyCompanyAsync();
+            if (company == null || app.Job == null || app.Job.CompanyId != company.Id)
+            {
                 return Forbid();
-
-            // Đọc file CV từ thư mục lưu trữ riêng ngoài wwwroot
-            var cvFolder = Path.Combine(_env.ContentRootPath, "PrivateStorage", "CVs");
-            var fullPath = Path.Combine(cvFolder, application.StoredFileName);
-
-            if (!System.IO.File.Exists(fullPath))
-            {
-                TempData["Error"] = "Không tìm thấy tệp CV trên máy chủ.";
-                return RedirectToAction(nameof(JobApplications), new { id = application.JobId });
             }
 
-            // Tự động chuyển trạng thái từ Submitted -> Viewed khi Nhà tuyển dụng tải CV xem lần đầu
-            if (application.Status == ApplicationStatus.Submitted)
+            string path = _files.CvPath(app.StoredFileName);
+            if (!System.IO.File.Exists(path))
             {
-                application.Status = ApplicationStatus.Viewed;
-                application.UpdatedAt = DateTime.Now;
-                await _context.SaveChangesAsync();
+                TempData["Error"] = "File CV không còn tồn tại trên máy chủ.";
+                return RedirectToAction("Applications", new { id = app.JobId });
             }
 
-            var ext = Path.GetExtension(application.OriginalFileName).ToLowerInvariant();
-            var contentType = ext switch
+            // Tự động đánh dấu Đã xem khi Nhà tuyển dụng mở/tải CV lần đầu
+            if (app.Status == ApplicationStatus.Submitted)
             {
-                ".pdf" => "application/pdf",
-                ".doc" => "application/msword",
-                ".docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                _ => "application/octet-stream"
-            };
+                app.Status = ApplicationStatus.Viewed;
+                app.UpdatedAt = DateTime.Now;
+                await _db.SaveChangesAsync();
+            }
 
-            return PhysicalFile(fullPath, contentType, application.OriginalFileName);
+            string contentType = _files.GetContentType(app.OriginalFileName);
+            if (inline && contentType == "application/pdf")
+            {
+                return PhysicalFile(path, contentType);
+            }
+
+            return PhysicalFile(path, contentType, app.OriginalFileName);
         }
 
-        // ==================== UC10: CẬP NHẬT TRẠNG THÁI HỒ SƠ ====================
+        // Cập nhật trạng thái hồ sơ (Submitted -> Viewed -> Accepted/Rejected)
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> UpdateApplicationStatus(int id, ApplicationStatus status)
+        public async Task<IActionResult> UpdateStatus(int id, ApplicationStatus status)
         {
-            var userId = _userManager.GetUserId(User)!;
-            var application = await _context.Applications
+            var app = await _db.Applications
                 .IgnoreQueryFilters()
                 .Include(a => a.Job)
-                    .ThenInclude(j => j!.Company)
                 .FirstOrDefaultAsync(a => a.Id == id);
 
-            if (application == null || application.Job?.Company == null)
+            if (app == null)
+            {
                 return NotFound();
+            }
 
-            // Chống IDOR
-            if (application.Job.Company.UserId != userId)
+            var company = await GetMyCompanyAsync();
+            if (company == null || app.Job == null || app.Job.CompanyId != company.Id)
+            {
                 return Forbid();
-
-            // Ràng buộc luồng trạng thái UC10: Không cho quay ngược về Submitted
-            if (status == ApplicationStatus.Submitted)
-            {
-                TempData["Error"] = "Không thể chuyển trạng thái hồ sơ quay lại Mới nộp (Submitted).";
-                return RedirectToAction(nameof(JobApplications), new { id = application.JobId });
             }
 
-            application.Status = status;
-            application.UpdatedAt = DateTime.Now;
-            await _context.SaveChangesAsync();
+            if (!CanTransition(app.Status, status))
+            {
+                TempData["Error"] = "Chuyển trạng thái không hợp lệ.";
+            }
+            else
+            {
+                app.Status = status;
+                app.UpdatedAt = DateTime.Now;
+                await _db.SaveChangesAsync();
+                TempData["Success"] = "Đã cập nhật trạng thái hồ sơ của \"" + app.FullName + "\".";
+            }
 
-            TempData["Success"] = $"Đã cập nhật trạng thái hồ sơ của \"{application.FullName}\" thành {status}.";
-            return RedirectToAction(nameof(JobApplications), new { id = application.JobId });
+            return RedirectToAction("Applications", new { id = app.JobId });
         }
 
-        // ==================== HELPER METHODS ====================
-        private void ValidateJobForm(JobFormViewModel model)
+        private bool CanTransition(ApplicationStatus from, ApplicationStatus to)
         {
-            if (model.SalaryMin.HasValue && model.SalaryMax.HasValue && model.SalaryMin > model.SalaryMax)
-            {
-                ModelState.AddModelError("SalaryMax", "Mức lương tối đa phải lớn hơn hoặc bằng mức lương tối thiểu.");
-            }
-
-            if (model.Deadline.Date <= DateTime.Today)
-            {
-                ModelState.AddModelError("Deadline", "Hạn nộp hồ sơ phải sau ngày hiện tại.");
-            }
-        }
-
-        private async Task PopulateDropdownsAsync(int? selectedCategoryId = null, int? selectedLocationId = null)
-        {
-            var categories = await _context.Categories.AsNoTracking().OrderBy(c => c.Name).ToListAsync();
-            var locations = await _context.Locations.AsNoTracking().OrderBy(l => l.Name).ToListAsync();
-
-            ViewBag.Categories = new SelectList(categories, "Id", "Name", selectedCategoryId);
-            ViewBag.Locations = new SelectList(locations, "Id", "Name", selectedLocationId);
+            if (from == ApplicationStatus.Submitted && to == ApplicationStatus.Viewed) return true;
+            if (from == ApplicationStatus.Viewed && to == ApplicationStatus.Accepted) return true;
+            if (from == ApplicationStatus.Viewed && to == ApplicationStatus.Rejected) return true;
+            return false;
         }
     }
 }

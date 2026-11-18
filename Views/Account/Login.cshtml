@@ -1,0 +1,55 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Đăng nhập";
+}
+
+<div class="container py-5">
+    <div class="auth-box">
+        <div class="text-center mb-4">
+            <div class="brand-mark brand-mark-lg mx-auto mb-2">
+                <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M9 19C9 17.3431 10.3431 16 12 16H26V20H13V35H33V24H37V36C37 37.6569 35.6569 39 34 39H12C10.3431 39 9 37.6569 9 36V19Z" fill="#ffffff" />
+                    <path d="M18 16V12.5C18 11.1193 19.1193 10 20.5 10H25V13.5H21.5V16H18Z" fill="#ffffff" fill-opacity="0.88" />
+                    <path d="M19 30L39 10" stroke="#ffd08a" stroke-width="4" stroke-linecap="round" />
+                    <path d="M29 9H40V20" stroke="#ffd08a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+            </div>
+            <h4 class="fw-bold mt-2 mb-1">Đăng nhập hệ thống</h4>
+            <div class="small text-muted">Cổng Tuyển dụng &amp; Việc làm JobPortal STU</div>
+        </div>
+
+        <form asp-action="Login" method="post">
+            <input type="hidden" asp-for="ReturnUrl" />
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label fw-semibold"></label>
+                <input asp-for="Email" class="form-control" placeholder="Nhập email" />
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Password" class="form-label fw-semibold"></label>
+                <input asp-for="Password" class="form-control" placeholder="Nhập mật khẩu" />
+                <span asp-validation-for="Password" class="text-danger"></span>
+            </div>
+
+            <div class="form-check mb-3">
+                <input asp-for="RememberMe" class="form-check-input" />
+                <label asp-for="RememberMe" class="form-check-label"></label>
+            </div>
+
+            <button type="submit" class="btn btn-teal w-100">
+                <i class="bi bi-box-arrow-in-right me-1"></i>Đăng nhập
+            </button>
+        </form>
+
+        <div class="text-center mt-3 small">
+            Chưa có tài khoản? <a asp-action="Register" class="fw-semibold">Đăng ký ngay</a>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

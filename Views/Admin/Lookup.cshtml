@@ -1,0 +1,120 @@
+@{
+    string kind = ViewBag.Kind ?? "category";
+    string title = kind == "location" ? "Địa điểm" : "Ngành nghề";
+    ViewData["Title"] = "Quản lý " + title.ToLower();
+
+    var jobCounts = ViewBag.JobCounts as Dictionary<int, int> ?? new Dictionary<int, int>();
+    var categories = ViewBag.Categories as List<JobPortal.Models.Category> ?? new List<JobPortal.Models.Category>();
+    var locations = ViewBag.Locations as List<JobPortal.Models.Location> ?? new List<JobPortal.Models.Location>();
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div class="page-title mb-0">
+            <h3 class="mb-0">Quản lý danh mục @title.ToLower()</h3>
+            <div class="small text-muted">Thêm, cập nhật hoặc xóa danh mục dùng cho tin tuyển dụng</div>
+        </div>
+        <div class="btn-group">
+            <a class="btn btn-sm @(kind == "category" ? "btn-teal" : "btn-outline-teal")" asp-action="Lookup" asp-route-kind="category">Ngành nghề</a>
+            <a class="btn btn-sm @(kind == "location" ? "btn-teal" : "btn-outline-teal")" asp-action="Lookup" asp-route-kind="location">Địa điểm</a>
+        </div>
+    </div>
+
+    <div class="card-custom p-3 mb-3">
+        <form asp-action="SaveLookup" method="post" class="row g-2">
+            <input type="hidden" name="kind" value="@kind" />
+            <input type="hidden" name="id" value="0" />
+            <div class="col-md-9">
+                <input name="name" class="form-control" maxlength="100" placeholder="Nhập tên @title.ToLower() mới..." required />
+            </div>
+            <div class="col-md-3 d-grid">
+                <button type="submit" class="btn btn-amber">Thêm mới</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="card-custom p-3">
+        <div class="table-responsive">
+                <table id="lookupTable" class="table table-bordered table-hover align-middle mb-0 w-100">
+                    <thead>
+                        <tr>
+                            <th>Tên @title.ToLower()</th>
+                            <th>Số tin đang dùng</th>
+                            <th style="width: 40%;">Đổi tên</th>
+                            <th>Xóa</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (kind == "location")
+                        {
+                            foreach (var item in locations)
+                            {
+                                int count = jobCounts.ContainsKey(item.Id) ? jobCounts[item.Id] : 0;
+                                <tr>
+                                    <td class="fw-semibold">@item.Name</td>
+                                    <td>@count tin</td>
+                                    <td>
+                                        <form asp-action="SaveLookup" method="post" class="d-flex gap-2">
+                                            <input type="hidden" name="kind" value="location" />
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <input name="name" value="@item.Name" maxlength="100" class="form-control form-control-sm" required />
+                                            <button type="submit" class="btn btn-sm btn-teal">Lưu</button>
+                                        </form>
+                                    </td>
+                                    <td>
+                                        <form asp-action="DeleteLookup" method="post" onsubmit="return confirm('Xác nhận xóa mục này?')">
+                                            <input type="hidden" name="kind" value="location" />
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <button type="submit" class="btn btn-sm btn-danger" disabled="@(count > 0 ? "disabled" : null)">Xóa</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            foreach (var item in categories)
+                            {
+                                int count = jobCounts.ContainsKey(item.Id) ? jobCounts[item.Id] : 0;
+                                <tr>
+                                    <td class="fw-semibold">@item.Name</td>
+                                    <td>@count tin</td>
+                                    <td>
+                                        <form asp-action="SaveLookup" method="post" class="d-flex gap-2">
+                                            <input type="hidden" name="kind" value="category" />
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <input name="name" value="@item.Name" maxlength="100" class="form-control form-control-sm" required />
+                                            <button type="submit" class="btn btn-sm btn-teal">Lưu</button>
+                                        </form>
+                                    </td>
+                                    <td>
+                                        <form asp-action="DeleteLookup" method="post" onsubmit="return confirm('Xác nhận xóa mục này?')">
+                                            <input type="hidden" name="kind" value="category" />
+                                            <input type="hidden" name="id" value="@item.Id" />
+                                            <button type="submit" class="btn btn-sm btn-danger" disabled="@(count > 0 ? "disabled" : null)">Xóa</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            if ($.fn.DataTable) {
+                $('#lookupTable').DataTable({
+                    columnDefs: [{ orderable: false, targets: [2, 3] }],
+                    language: {
+                        url: 'https://cdn.datatables.net/plug-ins/1.13.7/i18n/vi.json',
+                        emptyTable: 'Chưa có danh mục nào.'
+                    }
+                });
+            }
+        });
+    </script>
+}

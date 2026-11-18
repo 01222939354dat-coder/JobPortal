@@ -1,10 +1,9 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using JobPortal.Models;
+using JobPortal.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using JobPortal.Data;
-using JobPortal.Models.Entities;
-using JobPortal.Models.ViewModels;
 
 namespace JobPortal.Controllers
 {
@@ -12,142 +11,154 @@ namespace JobPortal.Controllers
     {
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly SignInManager<ApplicationUser> _signInManager;
-        private readonly ApplicationDbContext _context;
+        private readonly JobPortalContext _db;
 
         public AccountController(
             UserManager<ApplicationUser> userManager,
             SignInManager<ApplicationUser> signInManager,
-            ApplicationDbContext context)
+            JobPortalContext db)
         {
             _userManager = userManager;
             _signInManager = signInManager;
-            _context = context;
+            _db = db;
         }
 
-        // ==================== UC01: ĐĂNG KÝ TÀI KHOẢN ====================
+        // Hiển thị trang Đăng ký
         [HttpGet]
         public IActionResult Register()
         {
-            if (User.Identity?.IsAuthenticated == true)
+            if (User.Identity != null && User.Identity.IsAuthenticated)
+            {
                 return RedirectToAction("Index", "Home");
+            }
 
             return View(new RegisterViewModel());
         }
 
+        // Xử lý Đăng ký tài khoản mới (chỉ cho phép Candidate hoặc Employer)
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Register(RegisterViewModel model)
         {
-            // Ràng buộc UC01: Không cho phép tự đăng ký vai trò Admin
-            if (model.Role != "Candidate" && model.Role != "Employer")
+            if (model.Role != "Employer" && model.Role != "Candidate")
             {
                 ModelState.AddModelError("Role", "Vai trò không hợp lệ. Chỉ được chọn Ứng viên hoặc Nhà tuyển dụng.");
             }
 
             if (!ModelState.IsValid)
+            {
                 return View(model);
+            }
 
+            string email = model.Email.Trim();
             var user = new ApplicationUser
             {
-                UserName = model.Email.Trim(),
-                Email = model.Email.Trim(),
+                UserName = email,
+                Email = email,
                 FullName = model.FullName.Trim(),
                 IsActive = true,
                 CreatedAt = DateTime.Now
             };
 
             var result = await _userManager.CreateAsync(user, model.Password);
-            if (result.Succeeded)
+            if (!result.Succeeded)
             {
-                await _userManager.AddToRoleAsync(user, model.Role);
-                TempData["Success"] = "Đăng ký tài khoản thành công! Vui lòng đăng nhập.";
-                return RedirectToAction(nameof(Login));
+                foreach (var error in result.Errors)
+                {
+                    ModelState.AddModelError("", error.Description);
+                }
+                return View(model);
             }
 
-            foreach (var error in result.Errors)
-            {
-                ModelState.AddModelError(string.Empty, error.Description);
-            }
-
-            return View(model);
+            await _userManager.AddToRoleAsync(user, model.Role);
+            TempData["Success"] = "Đăng ký tài khoản thành công! Vui lòng đăng nhập.";
+            return RedirectToAction("Login");
         }
 
-        // ==================== UC02: ĐĂNG NHẬP & ĐĂNG XUẤT ====================
+        // Hiển thị trang Đăng nhập
         [HttpGet]
         public IActionResult Login(string? returnUrl = null)
         {
-            if (User.Identity?.IsAuthenticated == true)
+            if (User.Identity != null && User.Identity.IsAuthenticated)
+            {
                 return RedirectToAction("Index", "Home");
+            }
 
-            ViewData["ReturnUrl"] = returnUrl;
-            return View(new LoginViewModel());
+            var model = new LoginViewModel();
+            model.ReturnUrl = returnUrl;
+            return View(model);
         }
 
+        // Xử lý Đăng nhập
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Login(LoginViewModel model, string? returnUrl = null)
+        public async Task<IActionResult> Login(LoginViewModel model)
         {
-            ViewData["ReturnUrl"] = returnUrl;
             if (!ModelState.IsValid)
+            {
                 return View(model);
+            }
 
             var user = await _userManager.FindByEmailAsync(model.Email.Trim());
             if (user == null)
             {
-                // Thông báo lỗi chung chống dò tài khoản (UC02 - 2a)
-                ModelState.AddModelError(string.Empty, "Email hoặc mật khẩu không chính xác.");
+                ModelState.AddModelError("", "Email hoặc mật khẩu không đúng.");
                 return View(model);
             }
 
-            // Kiểm tra tài khoản có bị Admin khóa hay không (UC02 - 2c)
+            // Kiểm tra tài khoản có bị Admin khóa hay không
             if (!user.IsActive)
             {
-                ModelState.AddModelError(string.Empty, "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.");
+                ModelState.AddModelError("", "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.");
                 return View(model);
             }
 
-            // lockoutOnFailure: true -> tự động khóa 15 phút sau 5 lần nhập sai
             var result = await _signInManager.PasswordSignInAsync(
                 user.UserName!,
                 model.Password,
                 model.RememberMe,
                 lockoutOnFailure: true);
 
-            if (result.Succeeded)
-            {
-                if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
-                    return Redirect(returnUrl);
-
-                // Điều hướng theo vai trò (UC02 - B4)
-                if (await _userManager.IsInRoleAsync(user, "Admin"))
-                {
-                    return RedirectToAction("Index", "Post");
-                }
-
-                if (await _userManager.IsInRoleAsync(user, "Employer"))
-                {
-                    var hasCompany = await _context.Companies.AnyAsync(c => c.UserId == user.Id);
-                    if (!hasCompany)
-                    {
-                        TempData["Info"] = "Vui lòng cập nhật hồ sơ công ty trước khi đăng tin tuyển dụng.";
-                        return RedirectToAction("CompanyProfile", "Employer");
-                    }
-                    return RedirectToAction("MyJobs", "Employer");
-                }
-
-                return RedirectToAction("Index", "Home");
-            }
-
             if (result.IsLockedOut)
             {
-                ModelState.AddModelError(string.Empty, "Tài khoản tạm khóa 15 phút do đăng nhập sai quá 5 lần liên tiếp.");
+                ModelState.AddModelError("", "Tài khoản bị khóa tạm 15 phút do nhập sai quá 5 lần liên tiếp.");
                 return View(model);
             }
 
-            ModelState.AddModelError(string.Empty, "Email hoặc mật khẩu không chính xác.");
-            return View(model);
+            if (!result.Succeeded)
+            {
+                ModelState.AddModelError("", "Email hoặc mật khẩu không đúng.");
+                return View(model);
+            }
+
+            if (!string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
+            {
+                return Redirect(model.ReturnUrl);
+            }
+
+            // Chuyển trang theo vai trò sau khi đăng nhập
+            if (await _userManager.IsInRoleAsync(user, "Admin"))
+            {
+                return RedirectToAction("Pending", "Admin");
+            }
+            else if (await _userManager.IsInRoleAsync(user, "Employer"))
+            {
+                bool hasCompany = await _db.Companies.AnyAsync(c => c.UserId == user.Id);
+                if (!hasCompany)
+                {
+                    TempData["Info"] = "Vui lòng cập nhật hồ sơ công ty trước khi đăng tin tuyển dụng.";
+                    return RedirectToAction("Profile", "Employer");
+                }
+                return RedirectToAction("Jobs", "Employer");
+            }
+            else
+            {
+                return RedirectToAction("Index", "Jobs");
+            }
         }
 
+        // Đăng xuất khỏi hệ thống
+        [Authorize]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Logout()
@@ -156,7 +167,7 @@ namespace JobPortal.Controllers
             return RedirectToAction("Index", "Home");
         }
 
-        // ==================== UC03: ĐỔI MẬT KHẨU ====================
+        // Hiển thị trang Đổi mật khẩu
         [Authorize]
         [HttpGet]
         public IActionResult ChangePassword()
@@ -164,41 +175,38 @@ namespace JobPortal.Controllers
             return View(new ChangePasswordViewModel());
         }
 
+        // Xử lý Đổi mật khẩu
         [Authorize]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ChangePassword(ChangePasswordViewModel model)
         {
             if (!ModelState.IsValid)
+            {
                 return View(model);
+            }
 
             var user = await _userManager.GetUserAsync(User);
             if (user == null)
-                return RedirectToAction(nameof(Login));
+            {
+                return Challenge();
+            }
 
             var result = await _userManager.ChangePasswordAsync(user, model.CurrentPassword, model.NewPassword);
-            if (result.Succeeded)
+            if (!result.Succeeded)
             {
-                // Làm mới cookie phiên hiện tại (SecurityStamp tự cập nhật để vô hiệu phiên cũ)
-                await _signInManager.RefreshSignInAsync(user);
-                TempData["Success"] = "Đổi mật khẩu thành công!";
-                return RedirectToAction(nameof(ChangePassword));
+                foreach (var error in result.Errors)
+                {
+                    ModelState.AddModelError("", error.Description);
+                }
+                return View(model);
             }
 
-            foreach (var error in result.Errors)
-            {
-                ModelState.AddModelError(string.Empty, error.Description);
-            }
-
-            return View(model);
-        }
-
-        // ==================== M16: TRANG TỪ CHỐI TRUY CẬP (403) ====================
-        [HttpGet]
-        public IActionResult AccessDenied()
-        {
-            Response.StatusCode = 403;
-            return View();
+            // Vô hiệu hóa các phiên đăng nhập cũ và làm mới phiên hiện tại
+            await _userManager.UpdateSecurityStampAsync(user);
+            await _signInManager.RefreshSignInAsync(user);
+            TempData["Success"] = "Đổi mật khẩu thành công!";
+            return RedirectToAction("ChangePassword");
         }
     }
 }

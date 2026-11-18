@@ -1,0 +1,483 @@
+using JobPortal.Models;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+
+namespace JobPortal.Data
+{
+    public static class Roles
+    {
+        public const string Admin = "Admin";
+        public const string Employer = "Employer";
+        public const string Candidate = "Candidate";
+    }
+
+    public static class SeedData
+    {
+        public static async Task InitializeAsync(IServiceProvider sp)
+        {
+            var db = sp.GetRequiredService<JobPortalContext>();
+            var roleManager = sp.GetRequiredService<RoleManager<IdentityRole>>();
+            var userManager = sp.GetRequiredService<UserManager<ApplicationUser>>();
+            var config = sp.GetRequiredService<IConfiguration>();
+
+            // Nếu CSDL chưa có bảng AspNetRoles thì chạy Migrate để tạo bảng
+            try
+            {
+                await db.Roles.AnyAsync();
+            }
+            catch
+            {
+                await db.Database.MigrateAsync();
+            }
+
+            // 1. Tạo 3 vai trò mặc định nếu chưa có
+            string[] roleNames = { Roles.Admin, Roles.Employer, Roles.Candidate };
+            foreach (string role in roleNames)
+            {
+                if (!await roleManager.RoleExistsAsync(role))
+                {
+                    await roleManager.CreateAsync(new IdentityRole(role));
+                }
+            }
+
+            // 2. Tạo tài khoản Admin mặc định
+            string adminEmail = config["Seed:AdminEmail"] ?? "admin@jobportal.local";
+            string adminPassword = config["Seed:AdminPassword"] ?? "Admin@12345";
+
+            if (await userManager.FindByEmailAsync(adminEmail) == null)
+            {
+                var admin = new ApplicationUser
+                {
+                    UserName = adminEmail,
+                    Email = adminEmail,
+                    FullName = "Quản trị viên",
+                    EmailConfirmed = true,
+                    IsActive = true
+                };
+
+                var result = await userManager.CreateAsync(admin, adminPassword);
+                if (result.Succeeded)
+                {
+                    await userManager.AddToRoleAsync(admin, Roles.Admin);
+                }
+            }
+
+            // 3. Tạo danh mục Ngành nghề mẫu
+            if (!db.Categories.Any())
+            {
+                db.Categories.Add(new Category { Name = "Công nghệ thông tin" });
+                db.Categories.Add(new Category { Name = "Kế toán - Kiểm toán" });
+                db.Categories.Add(new Category { Name = "Kinh doanh - Bán hàng" });
+                db.Categories.Add(new Category { Name = "Marketing" });
+                db.Categories.Add(new Category { Name = "Nhân sự" });
+                db.Categories.Add(new Category { Name = "Thiết kế" });
+                db.Categories.Add(new Category { Name = "Giáo dục" });
+                db.SaveChanges();
+            }
+
+            // 4. Tạo danh mục Địa điểm mẫu
+            if (!db.Locations.Any())
+            {
+                db.Locations.Add(new Location { Name = "TP. Hồ Chí Minh" });
+                db.Locations.Add(new Location { Name = "Hà Nội" });
+                db.Locations.Add(new Location { Name = "Đà Nẵng" });
+                db.Locations.Add(new Location { Name = "Cần Thơ" });
+                db.Locations.Add(new Location { Name = "Bình Dương" });
+                db.Locations.Add(new Location { Name = "Làm việc từ xa" });
+                db.SaveChanges();
+            }
+
+            // 5. Tạo dữ liệu mẫu Công ty, Tin tuyển dụng và Hồ sơ nếu DB còn trống
+            if (!db.Companies.Any())
+            {
+                var emp1 = await CreateDemoUserAsync(userManager, "hr@fptsoft.demo", "Nguyễn Thị Lan", Roles.Employer, null);
+                var emp2 = await CreateDemoUserAsync(userManager, "hr@vinatech.demo", "Trần Minh Khoa", Roles.Employer, null);
+                var emp3 = await CreateDemoUserAsync(userManager, "hr@sunmedia.demo", "Lê Thu Hà", Roles.Employer, null);
+                var emp4 = await CreateDemoUserAsync(userManager, "hr@greenfin.demo", "Phạm Quốc Bảo", Roles.Employer, null);
+                var emp5 = await CreateDemoUserAsync(userManager, "hr@edubright.demo", "Võ Ngọc Anh", Roles.Employer, null);
+
+                var c1 = new Company
+                {
+                    UserId = emp1.Id,
+                    Name = "FPT Software Demo",
+                    Description = "Công ty phần mềm cung cấp dịch vụ gia công và chuyển đổi số cho doanh nghiệp.",
+                    Address = "Tòa nhà FPT, TP. Thủ Đức, TP. Hồ Chí Minh",
+                    LogoPath = "e15c5a3c3c4b438b914f8b575905dc14.png",
+                    CreatedAt = DateTime.Now.AddDays(-20)
+                };
+                var c2 = new Company
+                {
+                    UserId = emp2.Id,
+                    Name = "VinaTech Solutions",
+                    Description = "Đơn vị phát triển nền tảng thương mại điện tử và thanh toán trực tuyến.",
+                    Address = "12 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh",
+                    LogoPath = "logo-vinatech.png",
+                    CreatedAt = DateTime.Now.AddDays(-20)
+                };
+                var c3 = new Company
+                {
+                    UserId = emp3.Id,
+                    Name = "Sun Media Agency",
+                    Description = "Agency truyền thông và marketing số phục vụ nhiều thương hiệu tiêu dùng.",
+                    Address = "45 Láng Hạ, Đống Đa, Hà Nội",
+                    LogoPath = "logo-sunmedia.png",
+                    CreatedAt = DateTime.Now.AddDays(-20)
+                };
+                var c4 = new Company
+                {
+                    UserId = emp4.Id,
+                    Name = "GreenFin Accounting",
+                    Description = "Công ty dịch vụ kế toán, thuế và kiểm toán cho doanh nghiệp vừa và nhỏ.",
+                    Address = "88 Bạch Đằng, Hải Châu, Đà Nẵng",
+                    LogoPath = "logo-greenfin.png",
+                    CreatedAt = DateTime.Now.AddDays(-20)
+                };
+                var c5 = new Company
+                {
+                    UserId = emp5.Id,
+                    Name = "EduBright Center",
+                    Description = "Trung tâm đào tạo ngoại ngữ và kỹ năng cho học sinh, sinh viên.",
+                    Address = "27 Hùng Vương, Ninh Kiều, Cần Thơ",
+                    LogoPath = "logo-edubright.png",
+                    CreatedAt = DateTime.Now.AddDays(-20)
+                };
+
+                db.Companies.AddRange(c1, c2, c3, c4, c5);
+                db.SaveChanges();
+
+                int catIT = db.Categories.First(c => c.Name == "Công nghệ thông tin").Id;
+                int catDesign = db.Categories.First(c => c.Name == "Thiết kế").Id;
+                int catMkt = db.Categories.First(c => c.Name == "Marketing").Id;
+                int catHR = db.Categories.First(c => c.Name == "Nhân sự").Id;
+                int catAcc = db.Categories.First(c => c.Name == "Kế toán - Kiểm toán").Id;
+                int catEdu = db.Categories.First(c => c.Name == "Giáo dục").Id;
+                int catSales = db.Categories.First(c => c.Name == "Kinh doanh - Bán hàng").Id;
+
+                int locHCM = db.Locations.First(l => l.Name == "TP. Hồ Chí Minh").Id;
+                int locHN = db.Locations.First(l => l.Name == "Hà Nội").Id;
+                int locDN = db.Locations.First(l => l.Name == "Đà Nẵng").Id;
+                int locCT = db.Locations.First(l => l.Name == "Cần Thơ").Id;
+                int locBD = db.Locations.First(l => l.Name == "Bình Dương").Id;
+                int locRemote = db.Locations.First(l => l.Name == "Làm việc từ xa").Id;
+
+                var job1 = new Job
+                {
+                    CompanyId = c1.Id,
+                    CategoryId = catIT,
+                    LocationId = locHCM,
+                    Title = "Lập trình viên ASP.NET Core",
+                    Description = "Phát triển và bảo trì hệ thống web trên nền tảng .NET 8, ASP.NET Core MVC và SQL Server.",
+                    Requirements = "Tốt nghiệp chuyên ngành CNTT; nắm vững C#, Entity Framework Core, SQL Server.",
+                    SalaryMin = 15000000,
+                    SalaryMax = 25000000,
+                    Deadline = DateTime.Today.AddDays(30),
+                    Status = JobStatus.Approved,
+                    CreatedAt = DateTime.Now.AddDays(-5),
+                    UpdatedAt = DateTime.Now.AddDays(-4)
+                };
+                var job2 = new Job
+                {
+                    CompanyId = c1.Id,
+                    CategoryId = catIT,
+                    LocationId = locRemote,
+                    Title = "Kỹ sư kiểm thử phần mềm (Tester)",
+                    Description = "Viết test case và thực hiện kiểm thử chức năng cho các dự án web.",
+                    Requirements = "Nắm vững quy trình kiểm thử; cẩn thận, tỉ mỉ.",
+                    SalaryMin = 12000000,
+                    SalaryMax = 18000000,
+                    Deadline = DateTime.Today.AddDays(22),
+                    Status = JobStatus.Approved,
+                    CreatedAt = DateTime.Now.AddDays(-6),
+                    UpdatedAt = DateTime.Now.AddDays(-5)
+                };
+                var job3 = new Job
+                {
+                    CompanyId = c2.Id,
+                    CategoryId = catIT,
+                    LocationId = locHCM,
+                    Title = "Lập trình viên ReactJS / Frontend",
+                    Description = "Xây dựng giao diện web thân thiện, tốc độ cao cho hệ thống thương mại điện tử.",
+                    Requirements = "Thành thạo HTML5, CSS3, JavaScript và ReactJS.",
+                    SalaryMin = 14000000,
+                    SalaryMax = 22000000,
+                    Deadline = DateTime.Today.AddDays(25),
+                    Status = JobStatus.Approved,
+                    CreatedAt = DateTime.Now.AddDays(-7),
+                    UpdatedAt = DateTime.Now.AddDays(-6)
+                };
+                var job4 = new Job
+                {
+                    CompanyId = c2.Id,
+                    CategoryId = catDesign,
+                    LocationId = locHCM,
+                    Title = "Chuyên viên thiết kế UI/UX",
+                    Description = "Thiết kế wireframe và giao diện trên Figma cho ứng dụng web và di động.",
+                    Requirements = "Sử dụng thành thạo Figma; có sản phẩm thực tế.",
+                    SalaryMin = 13000000,
+                    SalaryMax = 20000000,
+                    Deadline = DateTime.Today.AddDays(18),
+                    Status = JobStatus.Approved,
+                    CreatedAt = DateTime.Now.AddDays(-8),
+                    UpdatedAt = DateTime.Now.AddDays(-7)
+                };
+                var job5 = new Job
+                {
+                    CompanyId = c3.Id,
+                    CategoryId = catMkt,
+                    LocationId = locHN,
+                    Title = "Chuyên viên Digital Marketing",
+                    Description = "Lập kế hoạch và chạy các chiến dịch quảng cáo Google Ads, Facebook Ads.",
+                    Requirements = "Có ít nhất 1 năm kinh nghiệm chạy quảng cáo số.",
+                    SalaryMin = 11000000,
+                    SalaryMax = 17000000,
+                    Deadline = DateTime.Today.AddDays(20),
+                    Status = JobStatus.Approved,
+                    CreatedAt = DateTime.Now.AddDays(-9),
+                    UpdatedAt = DateTime.Now.AddDays(-7)
+                };
+                var job6 = new Job
+                {
+                    CompanyId = c3.Id,
+                    CategoryId = catHR,
+                    LocationId = locHN,
+                    Title = "Chuyên viên Tuyển dụng & Nhân sự",
+                    Description = "Đăng tin tuyển dụng, sàng lọc CV và phối hợp phỏng vấn ứng viên.",
+                    Requirements = "Giao tiếp tốt, có kinh nghiệm tuyển dụng khối văn phòng.",
+                    SalaryMin = 10000000,
+                    SalaryMax = 15000000,
+                    Deadline = DateTime.Today.AddDays(15),
+                    Status = JobStatus.Approved,
+                    CreatedAt = DateTime.Now.AddDays(-10),
+                    UpdatedAt = DateTime.Now.AddDays(-8)
+                };
+                var job7 = new Job
+                {
+                    CompanyId = c4.Id,
+                    CategoryId = catAcc,
+                    LocationId = locDN,
+                    Title = "Kế toán tổng hợp",
+                    Description = "Hạch toán chứng từ, lập báo cáo tài chính và kê khai thuế định kỳ.",
+                    Requirements = "Tốt nghiệp chuyên ngành Kế toán; thành thạo Excel và MISA.",
+                    SalaryMin = 11000000,
+                    SalaryMax = 16000000,
+                    Deadline = DateTime.Today.AddDays(28),
+                    Status = JobStatus.Approved,
+                    CreatedAt = DateTime.Now.AddDays(-11),
+                    UpdatedAt = DateTime.Now.AddDays(-9)
+                };
+                var job8 = new Job
+                {
+                    CompanyId = c5.Id,
+                    CategoryId = catEdu,
+                    LocationId = locCT,
+                    Title = "Giáo viên tiếng Anh giao tiếp",
+                    Description = "Giảng dạy tiếng Anh giao tiếp cho học viên từ cơ bản đến nâng cao.",
+                    Requirements = "IELTS 6.5 trở lên; phát âm chuẩn, nhiệt huyết.",
+                    SalaryMin = 10000000,
+                    SalaryMax = 18000000,
+                    Deadline = DateTime.Today.AddDays(26),
+                    Status = JobStatus.Approved,
+                    CreatedAt = DateTime.Now.AddDays(-12),
+                    UpdatedAt = DateTime.Now.AddDays(-10)
+                };
+                var job9 = new Job
+                {
+                    CompanyId = c1.Id,
+                    CategoryId = catIT,
+                    LocationId = locBD,
+                    Title = "Thực tập sinh lập trình Web",
+                    Description = "Tham gia đào tạo và hỗ trợ phát triển chức năng trong dự án thực tế.",
+                    Requirements = "Sinh viên năm cuối ngành CNTT; biết cơ bản C# hoặc SQL.",
+                    Deadline = DateTime.Today.AddDays(14),
+                    Status = JobStatus.Pending,
+                    CreatedAt = DateTime.Now.AddDays(-2),
+                    UpdatedAt = DateTime.Now.AddDays(-2)
+                };
+                var job10 = new Job
+                {
+                    CompanyId = c2.Id,
+                    CategoryId = catSales,
+                    LocationId = locHCM,
+                    Title = "Nhân viên kinh doanh B2B",
+                    Description = "Tìm kiếm khách hàng doanh nghiệp mới và tư vấn giải pháp thanh toán.",
+                    Requirements = "Chủ động, có kỹ năng đàm phán và thuyết trình.",
+                    SalaryMin = 10000000,
+                    SalaryMax = 20000000,
+                    Deadline = DateTime.Today.AddDays(19),
+                    Status = JobStatus.Pending,
+                    CreatedAt = DateTime.Now.AddDays(-1),
+                    UpdatedAt = DateTime.Now.AddDays(-1)
+                };
+                var job11 = new Job
+                {
+                    CompanyId = c3.Id,
+                    CategoryId = catSales,
+                    LocationId = locHN,
+                    Title = "Cộng tác viên bán hàng trực tuyến",
+                    Description = "Hỗ trợ trả lời tin nhắn khách hàng và chốt đơn qua fanpage.",
+                    Requirements = "Chăm chỉ, có máy tính cá nhân.",
+                    SalaryMin = 6000000,
+                    SalaryMax = 9000000,
+                    Deadline = DateTime.Today.AddDays(12),
+                    Status = JobStatus.Rejected,
+                    RejectReason = "Mô tả công việc còn sơ sài, vui lòng bổ sung thông tin thời gian làm việc và quyền lợi.",
+                    CreatedAt = DateTime.Now.AddDays(-13),
+                    UpdatedAt = DateTime.Now.AddDays(-11)
+                };
+                var job12 = new Job
+                {
+                    CompanyId = c4.Id,
+                    CategoryId = catAcc,
+                    LocationId = locDN,
+                    Title = "Kế toán thanh toán (Đã tuyển đủ)",
+                    Description = "Theo dõi công nợ phải thu, phải trả và đối chiếu chứng từ ngân hàng.",
+                    Requirements = "Có kinh nghiệm 1 năm ở vị trí tương đương.",
+                    SalaryMin = 10000000,
+                    SalaryMax = 14000000,
+                    Deadline = DateTime.Today.AddDays(5),
+                    Status = JobStatus.Closed,
+                    CreatedAt = DateTime.Now.AddDays(-20),
+                    UpdatedAt = DateTime.Now.AddDays(-3)
+                };
+
+                db.Jobs.AddRange(job1, job2, job3, job4, job5, job6, job7, job8, job9, job10, job11, job12);
+                db.SaveChanges();
+
+                var cand1 = await CreateDemoUserAsync(userManager, "an.nguyen@demo.vn", "Nguyễn Văn An", Roles.Candidate, "0901234567");
+                var cand2 = await CreateDemoUserAsync(userManager, "binh.tran@demo.vn", "Trần Thị Bình", Roles.Candidate, "0912345678");
+                var cand3 = await CreateDemoUserAsync(userManager, "chi.le@demo.vn", "Lê Minh Chi", Roles.Candidate, "0923456789");
+
+                db.Applications.Add(new Application
+                {
+                    JobId = job1.Id,
+                    CandidateId = cand1.Id,
+                    FullName = cand1.FullName,
+                    Phone = "0901234567",
+                    OriginalFileName = "CV_Nguyen_Van_An.pdf",
+                    StoredFileName = "demo-cv-01.pdf",
+                    Status = ApplicationStatus.Viewed,
+                    AppliedAt = DateTime.Now.AddDays(-3),
+                    UpdatedAt = DateTime.Now.AddDays(-2)
+                });
+                db.Applications.Add(new Application
+                {
+                    JobId = job1.Id,
+                    CandidateId = cand2.Id,
+                    FullName = cand2.FullName,
+                    Phone = "0912345678",
+                    OriginalFileName = "CV_Tran_Thi_Binh.pdf",
+                    StoredFileName = "demo-cv-02.pdf",
+                    Status = ApplicationStatus.Accepted,
+                    AppliedAt = DateTime.Now.AddDays(-4),
+                    UpdatedAt = DateTime.Now.AddDays(-1)
+                });
+                db.Applications.Add(new Application
+                {
+                    JobId = job1.Id,
+                    CandidateId = cand3.Id,
+                    FullName = cand3.FullName,
+                    Phone = "0923456789",
+                    OriginalFileName = "CV_Le_Minh_Chi.pdf",
+                    StoredFileName = "demo-cv-03.pdf",
+                    Status = ApplicationStatus.Submitted,
+                    AppliedAt = DateTime.Now.AddDays(-1),
+                    UpdatedAt = DateTime.Now.AddDays(-1)
+                });
+                db.Applications.Add(new Application
+                {
+                    JobId = job2.Id,
+                    CandidateId = cand1.Id,
+                    FullName = cand1.FullName,
+                    Phone = "0901234567",
+                    OriginalFileName = "CV_Nguyen_Van_An.pdf",
+                    StoredFileName = "demo-cv-04.pdf",
+                    Status = ApplicationStatus.Submitted,
+                    AppliedAt = DateTime.Now.AddDays(-2),
+                    UpdatedAt = DateTime.Now.AddDays(-2)
+                });
+                db.Applications.Add(new Application
+                {
+                    JobId = job4.Id,
+                    CandidateId = cand2.Id,
+                    FullName = cand2.FullName,
+                    Phone = "0912345678",
+                    OriginalFileName = "CV_Tran_Thi_Binh.pdf",
+                    StoredFileName = "demo-cv-05.pdf",
+                    Status = ApplicationStatus.Rejected,
+                    AppliedAt = DateTime.Now.AddDays(-5),
+                    UpdatedAt = DateTime.Now.AddDays(-2)
+                });
+                db.Applications.Add(new Application
+                {
+                    JobId = job12.Id,
+                    CandidateId = cand3.Id,
+                    FullName = cand3.FullName,
+                    Phone = "0923456789",
+                    OriginalFileName = "CV_Le_Minh_Chi.pdf",
+                    StoredFileName = "demo-cv-06.pdf",
+                    Status = ApplicationStatus.Accepted,
+                    AppliedAt = DateTime.Now.AddDays(-10),
+                    UpdatedAt = DateTime.Now.AddDays(-4)
+                });
+
+                db.SaveChanges();
+            }
+
+            // Cập nhật logo mẫu nếu các công ty demo hiện có trong CSDL chưa có logo
+            var demoLogos = new Dictionary<string, string>
+            {
+                { "VinaTech Solutions", "logo-vinatech.png" },
+                { "Sun Media Agency", "logo-sunmedia.png" },
+                { "GreenFin Accounting", "logo-greenfin.png" },
+                { "EduBright Center", "logo-edubright.png" }
+            };
+            bool updatedLogo = false;
+            foreach (var item in demoLogos)
+            {
+                var comp = db.Companies.FirstOrDefault(c => c.Name == item.Key);
+                if (comp != null && string.IsNullOrWhiteSpace(comp.LogoPath))
+                {
+                    comp.LogoPath = item.Value;
+                    updatedLogo = true;
+                }
+            }
+            if (updatedLogo)
+            {
+                db.SaveChanges();
+            }
+        }
+
+        private static async Task<ApplicationUser> CreateDemoUserAsync(
+            UserManager<ApplicationUser> userManager,
+            string email,
+            string fullName,
+            string role,
+            string? phone)
+        {
+            var user = await userManager.FindByEmailAsync(email);
+            if (user != null)
+            {
+                return user;
+            }
+
+            user = new ApplicationUser
+            {
+                UserName = email,
+                Email = email,
+                FullName = fullName,
+                PhoneNumber = phone,
+                EmailConfirmed = true,
+                IsActive = true,
+                CreatedAt = DateTime.Now.AddDays(-25)
+            };
+
+            var result = await userManager.CreateAsync(user, "Demo@12345");
+            if (result.Succeeded)
+            {
+                await userManager.AddToRoleAsync(user, role);
+            }
+
+            return user;
+        }
+    }
+}

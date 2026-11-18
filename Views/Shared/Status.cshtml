@@ -1,0 +1,30 @@
+@model int
+@{
+    string title = "Thông báo";
+    string message = "Đã xảy ra lỗi hệ thống.";
+
+    if (Model == 403)
+    {
+        title = "Không có quyền truy cập";
+        message = "Bạn không có quyền truy cập vào chức năng này.";
+    }
+    else if (Model == 404)
+    {
+        title = "Không tìm thấy trang";
+        message = "Trang bạn yêu cầu không tồn tại hoặc đã bị xóa.";
+    }
+
+    ViewData["Title"] = title;
+}
+
+<div class="container py-5">
+    <div class="card-custom mx-auto text-center p-4" style="max-width: 500px; border-top: 4px solid #0e6b5e;">
+        <h1 class="display-4 fw-bold" style="color: #0e6b5e;">@Model</h1>
+        <h5 class="fw-bold mb-2">@title</h5>
+        <p class="text-muted mb-4">@message</p>
+        <div>
+            <a class="btn btn-teal" asp-controller="Home" asp-action="Index">Về trang chủ</a>
+            <a class="btn btn-outline-secondary ms-2" asp-controller="Jobs" asp-action="Index">Tìm việc làm</a>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,148 @@
+@model JobSearchViewModel
+@{
+    ViewData["Title"] = "Tìm việc làm";
+    bool hasFilters = !string.IsNullOrWhiteSpace(Model.Keyword)
+        || Model.CategoryId != null
+        || Model.LocationId != null
+        || Model.SalaryMin != null
+        || Model.CompanyId != null;
+}
+
+<div class="container py-4">
+    <div class="page-title">
+        <h3>Tìm kiếm việc làm</h3>
+        <div class="small text-muted">Lọc theo từ khóa, ngành nghề, khu vực và mức lương mong muốn</div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-3">
+            <div class="sidebar-list">
+                <div class="sidebar-header">
+                    <i class="bi bi-funnel-fill me-2"></i>Bộ lọc tìm kiếm
+                </div>
+                <div class="p-3">
+                    <form method="get">
+                        @if (Model.CompanyId != null)
+                        {
+                            <input type="hidden" name="CompanyId" value="@Model.CompanyId" />
+                        }
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Từ khóa</label>
+                            <input asp-for="Keyword" class="form-control form-control-sm" placeholder="Vị trí, tên công ty..." />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Ngành nghề</label>
+                            <select asp-for="CategoryId" asp-items="Model.Categories" class="form-select form-select-sm">
+                                <option value="">-- Tất cả ngành --</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Địa điểm</label>
+                            <select asp-for="LocationId" asp-items="Model.Locations" class="form-select form-select-sm">
+                                <option value="">-- Tất cả khu vực --</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Lương tối thiểu (VNĐ)</label>
+                            <input asp-for="SalaryMin" type="number" min="0" step="1000000" class="form-control form-control-sm" placeholder="VD: 10000000" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold small">Sắp xếp theo</label>
+                            <select asp-for="Sort" class="form-select form-select-sm">
+                                <option value="newest">Mới nhất</option>
+                                <option value="salary">Lương cao nhất</option>
+                                <option value="deadline">Sắp hết hạn</option>
+                            </select>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-teal btn-sm">
+                                <i class="bi bi-search me-1"></i>Lọc kết quả
+                            </button>
+                            @if (hasFilters)
+                            {
+                                <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xóa bộ lọc</a>
+                            }
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-9">
+            <div class="card-custom p-3 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <span>Tìm thấy <strong style="color: #0e6b5e;">@Model.TotalItems</strong> việc làm phù hợp</span>
+                    @if (Model.CompanyId != null && !string.IsNullOrWhiteSpace(Model.CompanyName))
+                    {
+                        <span class="badge bg-success ms-2">
+                            <i class="bi bi-building me-1"></i>@Model.CompanyName
+                        </span>
+                    }
+                </div>
+                @if (Model.TotalPages > 1)
+                {
+                    <div class="small text-muted">Trang @Model.Page / @Model.TotalPages</div>
+                }
+            </div>
+
+            @if (!Model.Items.Any())
+            {
+                <div class="card-custom p-5 text-center">
+                    <i class="bi bi-inbox fs-1 text-muted d-block mb-2"></i>
+                    <h5 class="fw-bold">Không tìm thấy tin tuyển dụng phù hợp</h5>
+                    <p class="text-muted">Hãy thử đổi từ khóa hoặc bỏ bớt điều kiện lọc.</p>
+                    <div>
+                        <a asp-action="Index" class="btn btn-teal btn-sm px-3">Xem tất cả việc làm</a>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="d-flex flex-column gap-3">
+                    @foreach (var j in Model.Items)
+                    {
+                        @await Html.PartialAsync("_JobCard", j)
+                    }
+                </div>
+            }
+
+            @if (Model.TotalPages > 1)
+            {
+                <nav class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                            <a class="page-link" asp-action="Index"
+                               asp-route-keyword="@Model.Keyword" asp-route-categoryId="@Model.CategoryId"
+                               asp-route-locationId="@Model.LocationId" asp-route-salaryMin="@Model.SalaryMin"
+                               asp-route-companyId="@Model.CompanyId" asp-route-sort="@Model.Sort"
+                               asp-route-page="@(Model.Page - 1)">Trước</a>
+                        </li>
+                        @for (int p = 1; p <= Model.TotalPages; p++)
+                        {
+                            <li class="page-item @(p == Model.Page ? "active" : "")">
+                                <a class="page-link" asp-action="Index"
+                                   asp-route-keyword="@Model.Keyword" asp-route-categoryId="@Model.CategoryId"
+                                   asp-route-locationId="@Model.LocationId" asp-route-salaryMin="@Model.SalaryMin"
+                                   asp-route-companyId="@Model.CompanyId" asp-route-sort="@Model.Sort"
+                                   asp-route-page="@p">@p</a>
+                            </li>
+                        }
+                        <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                            <a class="page-link" asp-action="Index"
+                               asp-route-keyword="@Model.Keyword" asp-route-categoryId="@Model.CategoryId"
+                               asp-route-locationId="@Model.LocationId" asp-route-salaryMin="@Model.SalaryMin"
+                               asp-route-companyId="@Model.CompanyId" asp-route-sort="@Model.Sort"
+                               asp-route-page="@(Model.Page + 1)">Sau</a>
+                        </li>
+                    </ul>
+                </nav>
+            }
+        </div>
+    </div>
+</div>

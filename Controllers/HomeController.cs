@@ -1,124 +1,77 @@
-using Microsoft.AspNetCore.Identity;
+using JobPortal.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using JobPortal.Data;
-using JobPortal.Models.Entities;
-using JobPortal.Models.Enums;
-using JobPortal.Models.ViewModels;
 
 namespace JobPortal.Controllers
 {
     public class HomeController : Controller
     {
-        private readonly ApplicationDbContext _context;
-        private readonly UserManager<ApplicationUser> _userManager;
+        private readonly JobPortalContext _db;
 
-        public HomeController(ApplicationDbContext context, UserManager<ApplicationUser> userManager)
+        public HomeController(JobPortalContext db)
         {
-            _context = context;
-            _userManager = userManager;
+            _db = db;
         }
 
-        // ==================== UC11: TRANG CHỦ - TÌM KIẾM & LỌC VIỆC LÀM (M01) ====================
-        [HttpGet]
-        public async Task<IActionResult> Index(string? keyword, int? categoryId, int? locationId, int page = 1)
+        // Trang chủ: hiển thị danh mục, thống kê nhanh và 9 việc làm mới nhất
+        public async Task<IActionResult> Index()
         {
-            const int pageSize = 9;
-            if (page < 1) page = 1;
+            var openJobsQuery = _db.Jobs
+                .Where(j => j.Status == JobStatus.Approved && j.Deadline >= DateTime.Today);
 
-            // Chỉ hiển thị tin Approved, chưa xóa mềm và còn hạn nộp (UC11)
-            var now = DateTime.Now;
-            var query = _context.Jobs
-                .AsNoTracking()
+            var jobs = await openJobsQuery
                 .Include(j => j.Company)
                 .Include(j => j.Category)
                 .Include(j => j.Location)
-                .Where(j => j.Status == JobStatus.Approved && j.Deadline >= now);
-
-            if (!string.IsNullOrWhiteSpace(keyword))
-            {
-                var kw = keyword.Trim().ToLower();
-                query = query.Where(j =>
-                    j.Title.ToLower().Contains(kw) ||
-                    (j.Company != null && j.Company.Name.ToLower().Contains(kw)));
-            }
-
-            if (categoryId.HasValue && categoryId.Value > 0)
-            {
-                query = query.Where(j => j.CategoryId == categoryId.Value);
-            }
-
-            if (locationId.HasValue && locationId.Value > 0)
-            {
-                query = query.Where(j => j.LocationId == locationId.Value);
-            }
-
-            var totalItems = await query.CountAsync();
-            var totalPages = (int)Math.Ceiling(totalItems / (double)pageSize);
-            if (totalPages > 0 && page > totalPages) page = totalPages;
-
-            var jobs = await query
                 .OrderByDescending(j => j.CreatedAt)
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
+                .Take(9)
                 .ToListAsync();
 
-            var viewModel = new JobSearchViewModel
+            var categories = await _db.Categories.OrderBy(c => c.Name).ToListAsync();
+            var locations = await _db.Locations.OrderBy(l => l.Name).ToListAsync();
+
+            var catGroups = await openJobsQuery
+                .GroupBy(j => j.CategoryId)
+                .Select(g => new { Id = g.Key, Count = g.Count() })
+                .ToListAsync();
+            var categoryCounts = new Dictionary<int, int>();
+            foreach (var item in catGroups)
             {
-                Keyword = keyword,
-                CategoryId = categoryId,
-                LocationId = locationId,
-                Jobs = jobs,
-                Categories = await _context.Categories.AsNoTracking().OrderBy(c => c.Name).ToListAsync(),
-                Locations = await _context.Locations.AsNoTracking().OrderBy(l => l.Name).ToListAsync(),
-                CurrentPage = page,
-                TotalPages = totalPages,
-                TotalItems = totalItems
-            };
-
-            return View(viewModel);
-        }
-
-        // ==================== UC11: CHI TIẾT TIN TUYỂN DỤNG (M02) ====================
-        [HttpGet]
-        public async Task<IActionResult> Details(int id)
-        {
-            var job = await _context.Jobs
-                .AsNoTracking()
-                .Include(j => j.Company)
-                .Include(j => j.Category)
-                .Include(j => j.Location)
-                .FirstOrDefaultAsync(j => j.Id == id);
-
-            if (job == null)
-                return NotFound();
-
-            var currentUserId = _userManager.GetUserId(User);
-            var isAdmin = User.IsInRole("Admin");
-            var isOwner = currentUserId != null && job.Company?.UserId == currentUserId;
-
-            // Khách và Ứng viên chỉ được xem tin đã duyệt
-            if (job.Status != JobStatus.Approved && !isAdmin && !isOwner)
-                return NotFound();
-
-            bool hasApplied = false;
-            if (User.Identity?.IsAuthenticated == true && User.IsInRole("Candidate") && currentUserId != null)
-            {
-                hasApplied = await _context.Applications
-                    .AnyAsync(a => a.JobId == id && a.CandidateId == currentUserId);
+                categoryCounts[item.Id] = item.Count;
             }
 
-            ViewBag.HasApplied = hasApplied;
-            ViewBag.IsExpired = job.Deadline < DateTime.Now || job.Status != JobStatus.Approved;
-            return View(job);
+            var locGroups = await openJobsQuery
+                .GroupBy(j => j.LocationId)
+                .Select(g => new { Id = g.Key, Count = g.Count() })
+                .ToListAsync();
+            var locationCounts = new Dictionary<int, int>();
+            foreach (var item in locGroups)
+            {
+                locationCounts[item.Id] = item.Count;
+            }
+
+            ViewBag.Categories = categories;
+            ViewBag.Locations = locations;
+            ViewBag.TotalOpenJobs = await openJobsQuery.CountAsync();
+            ViewBag.TotalCompanies = await _db.Companies.CountAsync();
+            ViewBag.TotalCategories = categories.Count;
+            ViewBag.CategoryCounts = categoryCounts;
+            ViewBag.LocationCounts = locationCounts;
+
+            return View(jobs);
         }
 
-        // ==================== M16: XỬ LÝ TRANG LỖI 403 / 404 ====================
-        [Route("Home/Error/{statusCode?}")]
-        public IActionResult Error(int? statusCode = null)
+        public IActionResult Privacy()
         {
-            ViewBag.StatusCode = statusCode ?? 500;
             return View();
+        }
+
+        // Trang thông báo lỗi HTTP (403, 404, 500)
+        [Route("Home/Status/{code?}")]
+        public IActionResult Status(int code = 500)
+        {
+            Response.StatusCode = code;
+            return View(code);
         }
     }
 }

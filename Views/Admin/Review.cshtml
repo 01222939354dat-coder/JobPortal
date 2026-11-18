@@ -1,0 +1,99 @@
+@model JobPortal.Models.Job
+@{
+    ViewData["Title"] = "Kiểm duyệt tin";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="page-title mb-0">
+            <h3 class="mb-0">Chi tiết tin tuyển dụng</h3>
+            <div class="small text-muted">Kiểm tra nội dung và quyết định phê duyệt</div>
+        </div>
+        <a asp-action="Pending" class="btn btn-outline-secondary btn-sm">Quay lại danh sách</a>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card-custom p-4">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h4 class="fw-bold mb-0">@Model.Title</h4>
+                        @if (Model.Status == JobStatus.Pending)
+                        {
+                            <span class="badge bg-warning text-dark">Chờ duyệt</span>
+                        }
+                        else if (Model.Status == JobStatus.Approved)
+                        {
+                            <span class="badge bg-success">Đang hiển thị</span>
+                        }
+                        else if (Model.Status == JobStatus.Rejected)
+                        {
+                            <span class="badge bg-danger">Bị từ chối</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Đã đóng</span>
+                        }
+                    </div>
+
+                    <p class="text-muted">
+                        @Model.Company?.Name
+                        @if (!string.IsNullOrWhiteSpace(Model.Company?.Address))
+                        {
+                            <span>- @Model.Company.Address</span>
+                        }
+                    </p>
+
+                    <p>
+                        <span class="job-meta-tag">@Model.Category?.Name</span>
+                        <span class="job-meta-tag">@Model.Location?.Name</span>
+                        <span class="salary-text ms-2">@Model.SalaryText</span>
+                    </p>
+
+                    @if (Model.Status == JobStatus.Rejected && !string.IsNullOrWhiteSpace(Model.RejectReason))
+                    {
+                        <div class="alert alert-danger">
+                            <strong>Lý do từ chối:</strong> @Model.RejectReason
+                        </div>
+                    }
+
+                    <h6 class="fw-bold mt-3">Mô tả công việc</h6>
+                    <div style="white-space: pre-line;">@Model.Description</div>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.Requirements))
+                    {
+                        <h6 class="fw-bold mt-4">Yêu cầu ứng viên</h6>
+                        <div style="white-space: pre-line;">@Model.Requirements</div>
+                    }
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card-custom">
+                <div class="card-custom-header">
+                    <i class="bi bi-check2-square me-2"></i>Thao tác kiểm duyệt
+                </div>
+                <div class="p-3">
+                    <p class="mb-2"><strong>Ngày gửi:</strong> @Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</p>
+                    <p class="mb-3"><strong>Hạn nộp:</strong> @Model.Deadline.ToString("dd/MM/yyyy")</p>
+
+                    @if (Model.Status != JobStatus.Approved)
+                    {
+                        <form asp-action="Approve" asp-route-id="@Model.Id" method="post" class="mb-3">
+                            <button type="submit" class="btn btn-teal w-100">Duyệt tin</button>
+                        </form>
+                    }
+
+                    @if (Model.Status != JobStatus.Rejected)
+                    {
+                        <hr />
+                        <form asp-action="Reject" asp-route-id="@Model.Id" method="post">
+                            <label class="form-label">Lý do từ chối <span class="text-danger">*</span></label>
+                            <textarea name="reason" class="form-control mb-2" rows="3" maxlength="500" placeholder="Nhập lý do từ chối..." required></textarea>
+                            <button type="submit" class="btn btn-danger w-100">Từ chối</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

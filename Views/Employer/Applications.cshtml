@@ -1,0 +1,116 @@
+@model List<JobPortal.Models.Application>
+@{
+    var job = (JobPortal.Models.Job)ViewBag.Job;
+    string currentStatus = ViewBag.CurrentStatus ?? "all";
+    ViewData["Title"] = "Hồ sơ ứng tuyển";
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div class="page-title mb-0">
+            <h3 class="mb-0">Hồ sơ ứng tuyển: @job.Title</h3>
+            <div class="small text-muted">Xem CV và cập nhật trạng thái xử lý hồ sơ ứng viên</div>
+        </div>
+        <a asp-action="Jobs" class="btn btn-outline-secondary btn-sm">Quay lại Tin của tôi</a>
+    </div>
+
+    <div class="mb-3 d-flex flex-wrap gap-2">
+        <a asp-action="Applications" asp-route-id="@job.Id" asp-route-status="all"
+           class="btn btn-sm @(currentStatus == "all" ? "btn-dark" : "btn-outline-secondary")">
+            Tất cả (@ViewBag.TotalCount)
+        </a>
+        <a asp-action="Applications" asp-route-id="@job.Id" asp-route-status="Submitted"
+           class="btn btn-sm @(currentStatus == "Submitted" ? "btn-primary" : "btn-outline-primary")">
+            Đã nộp (@ViewBag.SubmittedCount)
+        </a>
+        <a asp-action="Applications" asp-route-id="@job.Id" asp-route-status="Viewed"
+           class="btn btn-sm @(currentStatus == "Viewed" ? "btn-info text-dark" : "btn-outline-info")">
+            Đã xem (@ViewBag.ViewedCount)
+        </a>
+        <a asp-action="Applications" asp-route-id="@job.Id" asp-route-status="Accepted"
+           class="btn btn-sm @(currentStatus == "Accepted" ? "btn-success" : "btn-outline-success")">
+            Chấp nhận (@ViewBag.AcceptedCount)
+        </a>
+        <a asp-action="Applications" asp-route-id="@job.Id" asp-route-status="Rejected"
+           class="btn btn-sm @(currentStatus == "Rejected" ? "btn-danger" : "btn-outline-danger")">
+            Từ chối (@ViewBag.RejectedCount)
+        </a>
+    </div>
+
+    <div class="card-custom overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Ứng viên</th>
+                        <th>Số điện thoại</th>
+                        <th>File CV</th>
+                        <th>Ngày nộp</th>
+                        <th>Trạng thái</th>
+                        <th>Tác vụ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@item.FullName</td>
+                            <td>@item.Phone</td>
+                            <td class="small">@item.OriginalFileName</td>
+                            <td>@item.AppliedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>
+                                @if (item.Status == ApplicationStatus.Submitted)
+                                {
+                                    <span class="badge bg-primary">Đã nộp</span>
+                                }
+                                else if (item.Status == ApplicationStatus.Viewed)
+                                {
+                                    <span class="badge bg-info text-dark">Đã xem</span>
+                                }
+                                else if (item.Status == ApplicationStatus.Accepted)
+                                {
+                                    <span class="badge bg-success">Chấp nhận</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger">Từ chối</span>
+                                }
+                            </td>
+                            <td class="text-nowrap">
+                                <a class="btn btn-sm btn-outline-teal" asp-action="ViewCv" asp-route-id="@item.Id" target="_blank">Xem CV</a>
+                                <a class="btn btn-sm btn-outline-secondary" asp-action="Download" asp-route-id="@item.Id">Tải CV</a>
+
+                                @if (item.Status == ApplicationStatus.Submitted)
+                                {
+                                    <form asp-action="UpdateStatus" asp-route-id="@item.Id" method="post" class="d-inline">
+                                        <input type="hidden" name="status" value="Viewed" />
+                                        <button type="submit" class="btn btn-sm btn-primary">Đã xem</button>
+                                    </form>
+                                }
+                                @if (item.Status == ApplicationStatus.Viewed)
+                                {
+                                    <form asp-action="UpdateStatus" asp-route-id="@item.Id" method="post" class="d-inline"
+                                          onsubmit="return confirm('Xác nhận chấp nhận hồ sơ này?')">
+                                        <input type="hidden" name="status" value="Accepted" />
+                                        <button type="submit" class="btn btn-sm btn-success">Chấp nhận</button>
+                                    </form>
+                                    <form asp-action="UpdateStatus" asp-route-id="@item.Id" method="post" class="d-inline"
+                                          onsubmit="return confirm('Xác nhận từ chối hồ sơ này?')">
+                                        <input type="hidden" name="status" value="Rejected" />
+                                        <button type="submit" class="btn btn-sm btn-danger">Từ chối</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">Chưa có hồ sơ nào.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

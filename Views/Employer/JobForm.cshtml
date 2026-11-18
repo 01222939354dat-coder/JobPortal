@@ -1,0 +1,97 @@
+@model JobPortal.Models.Job
+@{
+    bool isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "Đăng tin mới" : "Sửa tin tuyển dụng";
+}
+
+<div class="container py-4" style="max-width: 850px;">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="page-title mb-0">
+            <h3 class="mb-0">@ViewData["Title"]</h3>
+            <div class="small text-muted">Nhập đầy đủ thông tin vị trí để tin tuyển dụng sớm được duyệt</div>
+        </div>
+        <a class="btn btn-outline-secondary btn-sm" asp-action="Jobs">Quay lại</a>
+    </div>
+
+    <div class="card-custom">
+        <div class="card-custom-header">
+            <i class="bi bi-pencil-square me-2"></i>Thông tin tin tuyển dụng
+        </div>
+        <div class="p-4">
+            @if (!isNew && Model.Status == JobStatus.Rejected && !string.IsNullOrWhiteSpace(Model.RejectReason))
+            {
+                <div class="alert alert-danger">
+                    <strong>Lý do bị từ chối:</strong> @Model.RejectReason
+                </div>
+            }
+            @if (!isNew && (Model.Status == JobStatus.Approved || Model.Status == JobStatus.Rejected))
+            {
+                <div class="alert alert-warning">
+                    Sau khi lưu, tin sẽ quay về trạng thái chờ duyệt để Admin kiểm tra lại.
+                </div>
+            }
+
+            <form asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@(isNew ? (int?)null : Model.Id)" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label asp-for="Title" class="form-label"></label>
+                        <input asp-for="Title" class="form-control" />
+                        <span asp-validation-for="Title" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label asp-for="Deadline" class="form-label"></label>
+                        <input asp-for="Deadline" type="date" class="form-control" />
+                        <span asp-validation-for="Deadline" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="CategoryId" class="form-label"></label>
+                        <select asp-for="CategoryId" asp-items="(SelectList)ViewBag.Categories" class="form-select"></select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="LocationId" class="form-label"></label>
+                        <select asp-for="LocationId" asp-items="(SelectList)ViewBag.Locations" class="form-select"></select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="SalaryMin" class="form-label"></label>
+                        <input asp-for="SalaryMin" type="number" class="form-control" placeholder="Để trống nếu thỏa thuận" />
+                        <span asp-validation-for="SalaryMin" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="SalaryMax" class="form-label"></label>
+                        <input asp-for="SalaryMax" type="number" class="form-control" />
+                        <span asp-validation-for="SalaryMax" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-12">
+                        <label asp-for="Description" class="form-label"></label>
+                        <textarea asp-for="Description" class="form-control" rows="5"></textarea>
+                        <span asp-validation-for="Description" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-12">
+                        <label asp-for="Requirements" class="form-label"></label>
+                        <textarea asp-for="Requirements" class="form-control" rows="4"></textarea>
+                    </div>
+                </div>
+
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-teal">
+                        <i class="bi bi-send-check me-1"></i>Lưu &amp; Gửi duyệt
+                    </button>
+                    <a class="btn btn-outline-secondary ms-2" asp-action="Jobs">Hủy</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

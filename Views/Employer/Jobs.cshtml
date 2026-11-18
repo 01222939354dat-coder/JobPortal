@@ -1,0 +1,102 @@
+@model List<JobPortal.Models.Job>
+@{
+    ViewData["Title"] = "Tin tuyển dụng của tôi";
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div class="page-title mb-0">
+            <h3 class="mb-0">Tin tuyển dụng của tôi</h3>
+            @if (ViewBag.CompanyName != null)
+            {
+                <div class="small text-muted">Công ty: @ViewBag.CompanyName</div>
+            }
+        </div>
+        <a class="btn btn-amber" asp-action="Create">
+            <i class="bi bi-plus-circle me-1"></i>+ Đăng tin mới
+        </a>
+    </div>
+
+    <div class="card-custom overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Tiêu đề</th>
+                        <th>Ngành / Địa điểm</th>
+                        <th>Hạn nộp</th>
+                        <th>Trạng thái</th>
+                        <th>Hồ sơ</th>
+                        <th>Tác vụ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>
+                                <a asp-controller="Jobs" asp-action="Details" asp-route-id="@item.Id" class="fw-semibold">
+                                    @item.Title
+                                </a>
+                                <div class="small text-muted">@item.SalaryText</div>
+                                @if (item.Status == JobStatus.Rejected && !string.IsNullOrWhiteSpace(item.RejectReason))
+                                {
+                                    <div class="small text-danger">Lý do từ chối: @item.RejectReason</div>
+                                }
+                            </td>
+                            <td class="small">
+                                @item.Category?.Name <br />
+                                <span class="text-muted">@item.Location?.Name</span>
+                            </td>
+                            <td>@item.Deadline.ToString("dd/MM/yyyy")</td>
+                            <td>
+                                @if (item.Status == JobStatus.Pending)
+                                {
+                                    <span class="badge bg-warning text-dark">Chờ duyệt</span>
+                                }
+                                else if (item.Status == JobStatus.Approved)
+                                {
+                                    <span class="badge bg-success">Đang hiển thị</span>
+                                }
+                                else if (item.Status == JobStatus.Rejected)
+                                {
+                                    <span class="badge bg-danger">Bị từ chối</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Đã đóng</span>
+                                }
+                            </td>
+                            <td>
+                                <a asp-action="Applications" asp-route-id="@item.Id">@item.Applications.Count hồ sơ</a>
+                            </td>
+                            <td class="text-nowrap">
+                                @if (item.Status != JobStatus.Closed)
+                                {
+                                    <a class="btn btn-sm btn-outline-teal" asp-action="Edit" asp-route-id="@item.Id">Sửa</a>
+                                }
+                                @if (item.Status == JobStatus.Approved)
+                                {
+                                    <form asp-action="Close" asp-route-id="@item.Id" method="post" class="d-inline"
+                                          onsubmit="return confirm('Đóng tin này? Tin sẽ ngừng nhận hồ sơ.')">
+                                        <button type="submit" class="btn btn-sm btn-secondary">Đóng</button>
+                                    </form>
+                                }
+                                <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline"
+                                      onsubmit="return confirm('Bạn chắc chắn muốn xóa tin này?')">
+                                    <button type="submit" class="btn btn-sm btn-danger">Xóa</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">Bạn chưa đăng tin tuyển dụng nào.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

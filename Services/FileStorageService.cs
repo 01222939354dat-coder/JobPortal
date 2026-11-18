@@ -1,0 +1,113 @@
+namespace JobPortal.Services
+{
+    public class FileStorageService
+    {
+        private readonly IWebHostEnvironment _env;
+
+        public FileStorageService(IWebHostEnvironment env)
+        {
+            _env = env;
+        }
+
+        // Kiểm tra định dạng và dung lượng file CV (.pdf, .doc, .docx tối đa 5MB)
+        public string? ValidateCv(IFormFile f)
+        {
+            if (f == null || f.Length == 0)
+            {
+                return "File CV không được để trống.";
+            }
+
+            string ext = Path.GetExtension(f.FileName).ToLower();
+            if (ext != ".pdf" && ext != ".doc" && ext != ".docx")
+            {
+                return "CV chỉ chấp nhận định dạng .pdf, .doc hoặc .docx.";
+            }
+
+            if (f.Length > 5 * 1024 * 1024)
+            {
+                return "Dung lượng file CV không được vượt quá 5MB.";
+            }
+
+            return null;
+        }
+
+        // Kiểm tra định dạng và dung lượng file Logo (.jpg, .jpeg, .png tối đa 2MB)
+        public string? ValidateLogo(IFormFile f)
+        {
+            if (f == null || f.Length == 0)
+            {
+                return "File logo không được để trống.";
+            }
+
+            string ext = Path.GetExtension(f.FileName).ToLower();
+            if (ext != ".jpg" && ext != ".jpeg" && ext != ".png")
+            {
+                return "Logo chỉ chấp nhận định dạng .jpg hoặc .png.";
+            }
+
+            if (f.Length > 2 * 1024 * 1024)
+            {
+                return "Dung lượng logo không được vượt quá 2MB.";
+            }
+
+            return null;
+        }
+
+        // Lưu CV vào thư mục App_Data/cv (ngoài wwwroot để bảo mật)
+        public async Task<string> SaveCvAsync(IFormFile f)
+        {
+            string ext = Path.GetExtension(f.FileName).ToLower();
+            string fileName = Guid.NewGuid().ToString("N") + ext;
+            string folder = Path.Combine(_env.ContentRootPath, "App_Data", "cv");
+            Directory.CreateDirectory(folder);
+
+            string fullPath = Path.Combine(folder, fileName);
+            using (var stream = new FileStream(fullPath, FileMode.Create))
+            {
+                await f.CopyToAsync(stream);
+            }
+
+            return fileName;
+        }
+
+        public string CvPath(string storedName)
+        {
+            return Path.Combine(_env.ContentRootPath, "App_Data", "cv", storedName);
+        }
+
+        public void DeleteCv(string storedName)
+        {
+            string path = CvPath(storedName);
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+
+        public string GetContentType(string fileName)
+        {
+            string ext = Path.GetExtension(fileName).ToLower();
+            if (ext == ".pdf") return "application/pdf";
+            if (ext == ".doc") return "application/msword";
+            if (ext == ".docx") return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+            return "application/octet-stream";
+        }
+
+        // Lưu Logo công ty vào thư mục wwwroot/uploads/logos
+        public async Task<string> SaveLogoAsync(IFormFile f)
+        {
+            string ext = Path.GetExtension(f.FileName).ToLower();
+            string fileName = Guid.NewGuid().ToString("N") + ext;
+            string folder = Path.Combine(_env.WebRootPath, "uploads", "logos");
+            Directory.CreateDirectory(folder);
+
+            string fullPath = Path.Combine(folder, fileName);
+            using (var stream = new FileStream(fullPath, FileMode.Create))
+            {
+                await f.CopyToAsync(stream);
+            }
+
+            return fileName;
+        }
+    }
+}

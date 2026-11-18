@@ -1,0 +1,22 @@
+@model ErrorViewModel
+@{
+    ViewData["Title"] = "Lỗi hệ thống";
+}
+
+<div class="container py-5">
+    <div class="card-custom mx-auto text-center p-4" style="max-width: 500px; border-top: 4px solid #dc3545;">
+        <h3 class="text-danger fw-bold mb-2">Đã xảy ra lỗi</h3>
+        <p class="text-muted mb-3">Có sự cố xảy ra khi xử lý yêu cầu của bạn.</p>
+
+        @if (Model.ShowRequestId)
+        {
+            <p class="small text-muted">
+                <strong>Request ID:</strong> <code>@Model.RequestId</code>
+            </p>
+        }
+
+        <div>
+            <a class="btn btn-teal" asp-controller="Home" asp-action="Index">Về trang chủ</a>
+        </div>
+    </div>
+</div>

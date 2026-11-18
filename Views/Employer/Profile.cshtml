@@ -1,0 +1,112 @@
+@model JobPortal.Models.Company
+@{
+    ViewData["Title"] = "Hồ sơ công ty";
+    string? logoSrc = null;
+    if (!string.IsNullOrWhiteSpace(Model.LogoPath))
+    {
+        logoSrc = Model.LogoPath.StartsWith("/") ? Model.LogoPath : "/uploads/logos/" + Model.LogoPath;
+    }
+}
+
+<div class="container py-4" style="max-width: 850px;">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="page-title mb-0">
+            <h3 class="mb-0">Hồ sơ công ty</h3>
+            <div class="small text-muted">Cập nhật thông tin doanh nghiệp hiển thị trên tin tuyển dụng</div>
+        </div>
+        @if (Model.Id > 0)
+        {
+            <a asp-action="Jobs" class="btn btn-outline-secondary btn-sm">Quay lại Tin của tôi</a>
+        }
+    </div>
+
+    <div class="card-custom p-4">
+            <form asp-action="Profile" method="post" enctype="multipart/form-data">
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <div class="row g-3">
+                    <div class="col-md-4 text-center">
+                        <label class="form-label d-block fw-bold">Logo công ty</label>
+                        <div class="border rounded p-2 mb-2 bg-light d-flex align-items-center justify-content-center" style="height: 140px;">
+                            <img id="logoPreview"
+                                 src="@(logoSrc ?? "")"
+                                 alt="Logo công ty"
+                                 class="img-fluid @(logoSrc == null ? "d-none" : "")"
+                                 style="max-height: 120px; object-fit: contain;" />
+                            <span id="logoPlaceholder" class="text-muted @(logoSrc != null ? "d-none" : "")">Chưa có logo</span>
+                        </div>
+                        <input id="logoInput" type="file" name="logoFile" accept=".jpg,.jpeg,.png" class="form-control form-control-sm" />
+                        <small class="text-muted d-block mt-1">Chấp nhận .jpg, .png (tối đa 2MB)</small>
+                        <span id="logoClientError" class="text-danger small d-block"></span>
+                        <span class="text-danger small">@Html.ValidationMessage("logoFile")</span>
+                    </div>
+
+                    <div class="col-md-8">
+                        <div class="mb-3">
+                            <label asp-for="Name" class="form-label"></label>
+                            <input asp-for="Name" class="form-control" />
+                            <span asp-validation-for="Name" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Address" class="form-label"></label>
+                            <input asp-for="Address" class="form-control" />
+                            <span asp-validation-for="Address" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Description" class="form-label"></label>
+                            <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+                            <span asp-validation-for="Description" class="text-danger"></span>
+                        </div>
+
+                        <button id="saveProfileBtn" type="submit" class="btn btn-teal">
+                            <i class="bi bi-save me-1"></i>Lưu hồ sơ
+                        </button>
+                    </div>
+                </div>
+            </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Xem trước logo ngay khi chọn file và kiểm tra dung lượng
+        document.getElementById('logoInput').addEventListener('change', function () {
+            var preview = document.getElementById('logoPreview');
+            var placeholder = document.getElementById('logoPlaceholder');
+            var errSpan = document.getElementById('logoClientError');
+            var saveBtn = document.getElementById('saveProfileBtn');
+
+            errSpan.textContent = '';
+            saveBtn.disabled = false;
+
+            if (!this.files || this.files.length === 0) return;
+
+            var file = this.files[0];
+            var name = file.name.toLowerCase();
+            var validExt = name.endsWith('.jpg') || name.endsWith('.jpeg') || name.endsWith('.png');
+
+            if (!validExt) {
+                errSpan.textContent = 'Logo chỉ chấp nhận file .jpg hoặc .png.';
+                saveBtn.disabled = true;
+                return;
+            }
+
+            if (file.size > 2 * 1024 * 1024) {
+                errSpan.textContent = 'Dung lượng logo tối đa 2MB.';
+                saveBtn.disabled = true;
+                return;
+            }
+
+            var reader = new FileReader();
+            reader.onload = function (e) {
+                preview.src = e.target.result;
+                preview.classList.remove('d-none');
+                placeholder.classList.add('d-none');
+            };
+            reader.readAsDataURL(file);
+        });
+    </script>
+}
