@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace JobPortal.Models
 {
@@ -76,6 +77,18 @@ namespace JobPortal.Models
         [StringLength(500)]
         [Display(Name = "Ngoại ngữ")]
         public string? Languages { get; set; }
+
+        [StringLength(120)]
+        public string? AvatarPath { get; set; }
+
+        [StringLength(255)]
+        public string? UploadedOriginalFileName { get; set; }
+
+        [StringLength(100)]
+        public string? UploadedStoredFileName { get; set; }
+
+        [NotMapped]
+        public bool IsUploadedFile => !string.IsNullOrWhiteSpace(UploadedStoredFileName);
 
         [Display(Name = "Đặt làm CV mặc định")]
         public bool IsDefault { get; set; }

@@ -112,6 +112,77 @@ namespace JobPortal.Services
             }
         }
 
+        // Tạo bản sao file CV trong App_Data/cv (dùng khi ứng tuyển từ CV đã tải lên)
+        public async Task<string> CopyCvAsync(string sourceStoredName)
+        {
+            string src = CvPath(sourceStoredName);
+            string ext = Path.GetExtension(sourceStoredName).ToLower();
+            string newName = Guid.NewGuid().ToString("N") + ext;
+            string dest = CvPath(newName);
+
+            using (var srcStream = new FileStream(src, FileMode.Open, FileAccess.Read, FileShare.Read))
+            using (var destStream = new FileStream(dest, FileMode.Create))
+            {
+                await srcStream.CopyToAsync(destStream);
+            }
+
+            return newName;
+        }
+
+        // Kiểm tra định dạng và dung lượng ảnh đại diện CV (.jpg, .jpeg, .png, .webp tối đa 2MB)
+        public string? ValidateAvatar(IFormFile f)
+        {
+            if (f == null || f.Length == 0)
+            {
+                return "File ảnh đại diện không được để trống.";
+            }
+
+            string ext = Path.GetExtension(f.FileName).ToLower();
+            if (ext != ".jpg" && ext != ".jpeg" && ext != ".png" && ext != ".webp")
+            {
+                return "Ảnh đại diện chỉ chấp nhận định dạng .jpg, .png hoặc .webp.";
+            }
+
+            if (f.Length > 2 * 1024 * 1024)
+            {
+                return "Dung lượng ảnh đại diện không được vượt quá 2MB.";
+            }
+
+            return null;
+        }
+
+        // Lưu ảnh đại diện CV vào wwwroot/uploads/avatars
+        public async Task<string> SaveAvatarAsync(IFormFile f)
+        {
+            string ext = Path.GetExtension(f.FileName).ToLower();
+            string fileName = Guid.NewGuid().ToString("N") + ext;
+            string folder = Path.Combine(_env.WebRootPath, "uploads", "avatars");
+            Directory.CreateDirectory(folder);
+
+            string fullPath = Path.Combine(folder, fileName);
+            using (var stream = new FileStream(fullPath, FileMode.Create))
+            {
+                await f.CopyToAsync(stream);
+            }
+
+            return fileName;
+        }
+
+        public string? AvatarDiskPath(string? fileName)
+        {
+            if (string.IsNullOrWhiteSpace(fileName)) return null;
+            return Path.Combine(_env.WebRootPath, "uploads", "avatars", Path.GetFileName(fileName));
+        }
+
+        public void DeleteAvatar(string? fileName)
+        {
+            string? path = AvatarDiskPath(fileName);
+            if (!string.IsNullOrEmpty(path) && File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+
         public string GetContentType(string fileName)
         {
             string ext = Path.GetExtension(fileName).ToLower();
@@ -136,6 +207,20 @@ namespace JobPortal.Services
             }
 
             return fileName;
+        }
+
+        // Xóa logo cũ khi nhà tuyển dụng thay logo (bỏ qua ảnh demo mẫu)
+        public void DeleteLogo(string? logoPath)
+        {
+            if (string.IsNullOrWhiteSpace(logoPath)) return;
+            string fileName = Path.GetFileName(logoPath);
+            if (fileName.StartsWith("logo-", StringComparison.OrdinalIgnoreCase)) return;
+
+            string fullPath = Path.Combine(_env.WebRootPath, "uploads", "logos", fileName);
+            if (File.Exists(fullPath))
+            {
+                File.Delete(fullPath);
+            }
         }
     }
 }

@@ -836,3 +836,49 @@ a:hover {
     font-size: 11px;
     border-radius: 12px;
 }
+
+/* Ảnh đại diện CV */
+.cv-card-avatar {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #dce4e8;
+    flex-shrink: 0;
+}
+
+.cv-avatar {
+    width: 78px;
+    height: 78px;
+    border-radius: 8px;
+    object-fit: cover;
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    flex-shrink: 0;
+}
+
+.cv-tpl-classic .cv-avatar {
+    border-radius: 50%;
+    border-color: #cbd5e1;
+}
+
+.cv-tpl-minimal .cv-avatar {
+    border-color: var(--amber-main);
+}
+
+.cv-avatar-mini {
+    width: 52px;
+    height: 52px;
+}
+
+.cv-modern-header-wrap {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.cv-minimal-header-wrap {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+}

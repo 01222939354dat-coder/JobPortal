@@ -89,9 +89,9 @@ namespace JobPortal.Controllers
         public async Task<IActionResult> Approve(int id)
         {
             var job = await _db.Jobs.IgnoreQueryFilters().FirstOrDefaultAsync(j => j.Id == id);
-            if (job == null || job.IsDeleted || job.Status == JobStatus.Closed)
+            if (job == null || job.IsDeleted || job.Status != JobStatus.Pending)
             {
-                TempData["Error"] = "Tin không còn ở trạng thái chờ duyệt (đã đóng hoặc đã bị xóa).";
+                TempData["Error"] = "Chỉ có thể duyệt tin đang ở trạng thái Chờ duyệt.";
                 return RedirectToAction("Pending");
             }
 
@@ -110,9 +110,9 @@ namespace JobPortal.Controllers
         public async Task<IActionResult> Reject(int id, string reason)
         {
             var job = await _db.Jobs.IgnoreQueryFilters().FirstOrDefaultAsync(j => j.Id == id);
-            if (job == null || job.IsDeleted || job.Status == JobStatus.Closed)
+            if (job == null || job.IsDeleted || job.Status != JobStatus.Pending)
             {
-                TempData["Error"] = "Tin không còn ở trạng thái chờ duyệt (đã đóng hoặc đã bị xóa).";
+                TempData["Error"] = "Chỉ có thể từ chối tin đang ở trạng thái Chờ duyệt.";
                 return RedirectToAction("Pending");
             }
 

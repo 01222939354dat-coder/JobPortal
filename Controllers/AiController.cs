@@ -84,6 +84,15 @@ namespace JobPortal.Controllers
                 return NotFound(new { success = false, error = "Không tìm thấy CV thuộc tài khoản của bạn." });
             }
 
+            if (cv.IsUploadedFile)
+            {
+                return Ok(new
+                {
+                    success = false,
+                    error = "AI đánh giá độ phù hợp hiện hỗ trợ các CV tạo trực tuyến trên hệ thống. Hãy tạo hoặc chọn CV trực tuyến để phân tích chi tiết."
+                });
+            }
+
             var job = await _db.Jobs
                 .Include(j => j.Company)
                 .Include(j => j.Category)
@@ -104,7 +113,58 @@ namespace JobPortal.Controllers
             return Ok(new { success = true, data = result.Data });
         }
 
-        // 3. AI hỗ trợ Nhà tuyển dụng tạo nhanh Mô tả & Yêu cầu công việc (JD)
+        // 3. AI hỗ trợ Nhà tuyển dụng đánh giá độ phù hợp hồ sơ ứng viên
+        [Authorize(Roles = "Employer")]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> EmployerEvaluate([FromBody] EmployerEvaluateRequest req)
+        {
+            if (req == null || req.ApplicationId <= 0)
+            {
+                return BadRequest(new { success = false, error = "Hồ sơ không hợp lệ." });
+            }
+
+            string uid = _userManager.GetUserId(User)!;
+            var app = await _db.Applications
+                .IgnoreQueryFilters()
+                .Include(a => a.Job)
+                    .ThenInclude(j => j!.Company)
+                .Include(a => a.Job)
+                    .ThenInclude(j => j!.Category)
+                .Include(a => a.Job)
+                    .ThenInclude(j => j!.Location)
+                .Include(a => a.CandidateCv)
+                .FirstOrDefaultAsync(a => a.Id == req.ApplicationId);
+
+            if (app == null || app.Job == null)
+            {
+                return NotFound(new { success = false, error = "Không tìm thấy hồ sơ ứng tuyển." });
+            }
+
+            if (app.Job.Company == null || app.Job.Company.UserId != uid)
+            {
+                return Forbid();
+            }
+
+            if (app.CandidateCv == null || app.CandidateCv.IsUploadedFile)
+            {
+                return Ok(new
+                {
+                    success = false,
+                    error = "Hồ sơ này nộp bằng file tải lên nên chưa hỗ trợ AI chấm điểm tự động."
+                });
+            }
+
+            var result = await _gemini.EvaluateJobMatchAsync(app.CandidateCv, app.Job);
+            if (!result.Success)
+            {
+                return Ok(new { success = false, error = result.Error });
+            }
+
+            return Ok(new { success = true, data = result.Data });
+        }
+
+        // 4. AI hỗ trợ Nhà tuyển dụng tạo nhanh Mô tả & Yêu cầu công việc (JD)
         [Authorize(Roles = "Employer")]
         [HttpPost]
         [ValidateAntiForgeryToken]

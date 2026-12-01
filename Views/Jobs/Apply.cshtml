@@ -57,8 +57,9 @@
                                 <select asp-for="SelectedCvId" id="SelectedCvId" class="form-select mb-2">
                                     @foreach (var cv in Model.CandidateCvs!)
                                     {
-                                        <option value="@cv.Id">
-                                            @cv.Title @(cv.IsDefault ? "(Mặc định)" : "") @(string.IsNullOrWhiteSpace(cv.JobPosition) ? "" : " - " + cv.JobPosition)
+                                        string kindTag = cv.IsUploadedFile ? "[CV tải lên] " : "[CV trực tuyến] ";
+                                        <option value="@cv.Id" data-uploaded="@(cv.IsUploadedFile ? "true" : "false")">
+                                            @kindTag@cv.Title @(cv.IsDefault ? "(Mặc định)" : "") @(string.IsNullOrWhiteSpace(cv.JobPosition) ? "" : " - " + cv.JobPosition)
                                         </option>
                                     }
                                 </select>
@@ -128,7 +129,20 @@
 
             function updatePreviewLink() {
                 if (selectedCv && previewLink) {
-                    previewLink.href = '/Candidate/PreviewCv/' + selectedCv.value;
+                    const opt = selectedCv.options[selectedCv.selectedIndex];
+                    const isUp = opt?.dataset?.uploaded === 'true';
+                    previewLink.href = isUp
+                        ? ('/Candidate/ViewUploadedCv/' + selectedCv.value)
+                        : ('/Candidate/PreviewCv/' + selectedCv.value);
+                    const btnMatch = document.getElementById('btnCheckMatchApply');
+                    const matchBox = document.getElementById('applyMatchResult');
+                    if (btnMatch) {
+                        btnMatch.disabled = isUp;
+                        btnMatch.title = isUp ? 'AI Job Match hiện hỗ trợ CV tạo trực tuyến' : '';
+                    }
+                    if (isUp && matchBox) {
+                        matchBox.classList.add('d-none');
+                    }
                 }
             }
             if (selectedCv) {

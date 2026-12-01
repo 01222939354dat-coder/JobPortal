@@ -41,6 +41,11 @@ namespace JobPortal.ViewModels
         public int CvId { get; set; }
     }
 
+    public class EmployerEvaluateRequest
+    {
+        public int ApplicationId { get; set; }
+    }
+
     public class JobMatchResult
     {
         public int Score { get; set; }

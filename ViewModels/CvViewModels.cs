@@ -76,5 +76,31 @@ namespace JobPortal.ViewModels
 
         [Display(Name = "Đặt làm CV mặc định")]
         public bool IsDefault { get; set; }
+
+        public string? ExistingAvatarPath { get; set; }
+
+        [Display(Name = "Ảnh đại diện (.jpg, .png, .webp - tối đa 2MB)")]
+        public IFormFile? AvatarFile { get; set; }
+
+        [Display(Name = "Xóa ảnh đại diện hiện tại")]
+        public bool RemoveAvatar { get; set; }
+    }
+
+    public class UploadCvViewModel
+    {
+        [Required(ErrorMessage = "Vui lòng nhập tiêu đề CV")]
+        [StringLength(150)]
+        [Display(Name = "Tiêu đề CV")]
+        public string Title { get; set; } = string.Empty;
+
+        [StringLength(120)]
+        [Display(Name = "Vị trí ứng tuyển")]
+        public string? JobPosition { get; set; }
+
+        [Display(Name = "Tệp CV (.pdf, .doc, .docx - tối đa 5MB)")]
+        public IFormFile? CvFile { get; set; }
+
+        [Display(Name = "Đặt làm CV mặc định")]
+        public bool IsDefault { get; set; }
     }
 }

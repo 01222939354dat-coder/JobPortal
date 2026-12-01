@@ -536,6 +536,12 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Applications_Candidat
     CREATE INDEX IX_Applications_CandidateCvId ON dbo.Applications(CandidateCvId);
 IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_Applications_CandidateCvs')
     ALTER TABLE dbo.Applications ADD CONSTRAINT FK_Applications_CandidateCvs FOREIGN KEY (CandidateCvId) REFERENCES dbo.CandidateCvs(Id) ON DELETE SET NULL;
+IF COL_LENGTH(N'dbo.CandidateCvs', N'AvatarPath') IS NULL
+    ALTER TABLE dbo.CandidateCvs ADD AvatarPath NVARCHAR(120) NULL;
+IF COL_LENGTH(N'dbo.CandidateCvs', N'UploadedOriginalFileName') IS NULL
+    ALTER TABLE dbo.CandidateCvs ADD UploadedOriginalFileName NVARCHAR(255) NULL;
+IF COL_LENGTH(N'dbo.CandidateCvs', N'UploadedStoredFileName') IS NULL
+    ALTER TABLE dbo.CandidateCvs ADD UploadedStoredFileName NVARCHAR(100) NULL;
 ";
             await db.Database.ExecuteSqlRawAsync(sql);
         }

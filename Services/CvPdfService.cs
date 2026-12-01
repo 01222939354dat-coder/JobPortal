@@ -22,9 +22,14 @@ namespace JobPortal.Services
             QuestPDF.Settings.ThrowOnMissingFontFamilies = false;
         }
 
-        public byte[] GeneratePdf(CandidateCv cv, string? overrideTemplate = null)
+        public byte[] GeneratePdf(CandidateCv cv, string? overrideTemplate = null, string? avatarDiskPath = null)
         {
             string template = NormalizeTemplate(overrideTemplate ?? cv.Template);
+            byte[]? avatarBytes = null;
+            if (!string.IsNullOrWhiteSpace(avatarDiskPath) && File.Exists(avatarDiskPath))
+            {
+                avatarBytes = File.ReadAllBytes(avatarDiskPath);
+            }
 
             return Document.Create(container =>
             {
@@ -39,15 +44,15 @@ namespace JobPortal.Services
                     {
                         if (template == "modern")
                         {
-                            BuildModern(col, cv);
+                            BuildModern(col, cv, avatarBytes);
                         }
                         else if (template == "classic")
                         {
-                            BuildClassic(col, cv);
+                            BuildClassic(col, cv, avatarBytes);
                         }
                         else
                         {
-                            BuildMinimal(col, cv);
+                            BuildMinimal(col, cv, avatarBytes);
                         }
                     });
                 });
@@ -64,16 +69,26 @@ namespace JobPortal.Services
             };
         }
 
-        private static void BuildModern(ColumnDescriptor root, CandidateCv cv)
+        private static void BuildModern(ColumnDescriptor root, CandidateCv cv, byte[]? avatarBytes)
         {
-            // Header banner màu teal
-            root.Item().Background(TealMain).Padding(20).Column(h =>
+            // Header banner màu teal (có ảnh đại diện bên trái nếu có)
+            root.Item().Background(TealMain).Padding(20).Row(row =>
             {
-                h.Item().Text(cv.FullName).FontSize(20).Bold().FontColor(Colors.White);
-                if (!string.IsNullOrWhiteSpace(cv.JobPosition))
+                if (avatarBytes != null)
                 {
-                    h.Item().PaddingTop(2).Text(cv.JobPosition).FontSize(12).FontColor("#ffd08a").SemiBold();
+                    row.ConstantItem(72).Height(64).PaddingRight(12).AlignMiddle()
+                        .Border(1.5f).BorderColor(Colors.White)
+                        .Image(avatarBytes).FitArea();
                 }
+
+                row.RelativeItem().AlignMiddle().Column(h =>
+                {
+                    h.Item().Text(cv.FullName).FontSize(20).Bold().FontColor(Colors.White);
+                    if (!string.IsNullOrWhiteSpace(cv.JobPosition))
+                    {
+                        h.Item().PaddingTop(2).Text(cv.JobPosition).FontSize(12).FontColor("#ffd08a").SemiBold();
+                    }
+                });
             });
 
             // Thân 2 cột
@@ -99,10 +114,17 @@ namespace JobPortal.Services
             });
         }
 
-        private static void BuildClassic(ColumnDescriptor root, CandidateCv cv)
+        private static void BuildClassic(ColumnDescriptor root, CandidateCv cv, byte[]? avatarBytes)
         {
             root.Item().AlignCenter().Column(h =>
             {
+                if (avatarBytes != null)
+                {
+                    h.Item().AlignCenter().PaddingBottom(8).Width(60).Height(60)
+                        .Border(1).BorderColor(BorderGray)
+                        .Image(avatarBytes).FitArea();
+                }
+
                 h.Item().AlignCenter().Text(cv.FullName.ToUpperInvariant()).FontSize(20).Bold().FontColor(NavyDark);
                 if (!string.IsNullOrWhiteSpace(cv.JobPosition))
                 {
@@ -131,20 +153,30 @@ namespace JobPortal.Services
             });
         }
 
-        private static void BuildMinimal(ColumnDescriptor root, CandidateCv cv)
+        private static void BuildMinimal(ColumnDescriptor root, CandidateCv cv, byte[]? avatarBytes)
         {
-            root.Item().BorderLeft(4).BorderColor(AmberMain).PaddingLeft(14).Column(h =>
+            root.Item().Row(row =>
             {
-                h.Item().Text(cv.FullName).FontSize(21).Bold().FontColor(NavyDark);
-                if (!string.IsNullOrWhiteSpace(cv.JobPosition))
+                row.RelativeItem().BorderLeft(4).BorderColor(AmberMain).PaddingLeft(14).AlignMiddle().Column(h =>
                 {
-                    h.Item().PaddingTop(2).Text(cv.JobPosition).FontSize(11.5f).FontColor(AmberMain).SemiBold();
-                }
+                    h.Item().Text(cv.FullName).FontSize(21).Bold().FontColor(NavyDark);
+                    if (!string.IsNullOrWhiteSpace(cv.JobPosition))
+                    {
+                        h.Item().PaddingTop(2).Text(cv.JobPosition).FontSize(11.5f).FontColor(AmberMain).SemiBold();
+                    }
 
-                string contactLine = string.Join("   •   ", BuildContactItems(cv));
-                if (!string.IsNullOrWhiteSpace(contactLine))
+                    string contactLine = string.Join("   •   ", BuildContactItems(cv));
+                    if (!string.IsNullOrWhiteSpace(contactLine))
+                    {
+                        h.Item().PaddingTop(6).Text(contactLine).FontSize(9).FontColor(TextMuted);
+                    }
+                });
+
+                if (avatarBytes != null)
                 {
-                    h.Item().PaddingTop(6).Text(contactLine).FontSize(9).FontColor(TextMuted);
+                    row.ConstantItem(72).Height(62).PaddingLeft(12).AlignMiddle()
+                        .Border(1).BorderColor(AmberMain)
+                        .Image(avatarBytes).FitArea();
                 }
             });
 

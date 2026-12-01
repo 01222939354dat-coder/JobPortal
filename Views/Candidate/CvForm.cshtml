@@ -53,10 +53,42 @@
                 </div>
                 <div class="p-4">
                     <form id="cvForm" asp-action="@(isNew ? "CreateCv" : "EditCv")"
-                          asp-route-id="@(isNew ? (int?)null : Model.Id)" method="post">
+                          asp-route-id="@(isNew ? (int?)null : Model.Id)" method="post" enctype="multipart/form-data">
                         <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
                         <div class="row g-3">
+                            <div class="col-12">
+                                <div class="border rounded p-3 bg-light">
+                                    <label asp-for="AvatarFile" class="form-label fw-semibold mb-2"></label>
+                                    <div class="d-flex flex-wrap align-items-center gap-3">
+                                        <div id="avatarThumbWrap">
+                                            @if (!string.IsNullOrWhiteSpace(Model.ExistingAvatarPath))
+                                            {
+                                                <img id="avatarFormPreview" src="/uploads/avatars/@Model.ExistingAvatarPath" alt="Ảnh đại diện" class="cv-card-avatar" />
+                                            }
+                                            else
+                                            {
+                                                <div id="avatarFormPlaceholder" class="cv-card-avatar d-flex align-items-center justify-content-center bg-white text-muted border">
+                                                    <i class="bi bi-person-bounding-box fs-4"></i>
+                                                </div>
+                                                <img id="avatarFormPreview" src="" alt="Ảnh đại diện" class="cv-card-avatar d-none" />
+                                            }
+                                        </div>
+                                        <div class="flex-grow-1">
+                                            <input asp-for="AvatarFile" id="avatarFileInput" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control form-control-sm" />
+                                            <span id="avatarClientError" class="text-danger small d-block mt-1"></span>
+                                            <span asp-validation-for="AvatarFile" class="text-danger small"></span>
+                                            @if (!string.IsNullOrWhiteSpace(Model.ExistingAvatarPath))
+                                            {
+                                                <div class="form-check mt-2">
+                                                    <input asp-for="RemoveAvatar" id="removeAvatarCheck" class="form-check-input" />
+                                                    <label asp-for="RemoveAvatar" class="form-check-label small text-danger"></label>
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                             <div class="col-md-7">
                                 <label asp-for="Title" class="form-label fw-semibold"></label>
                                 <input asp-for="Title" class="form-control" placeholder="VD: CV Lập trình viên .NET" />
@@ -193,6 +225,73 @@
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;');
 
+            let currentAvatarUrl = '@(string.IsNullOrWhiteSpace(Model.ExistingAvatarPath) ? "" : Url.Content("~/uploads/avatars/" + Model.ExistingAvatarPath))';
+            const savedAvatarUrl = currentAvatarUrl;
+
+            const avatarInput = document.getElementById('avatarFileInput');
+            const avatarErr = document.getElementById('avatarClientError');
+            const avatarPreviewImg = document.getElementById('avatarFormPreview');
+            const avatarPlaceholder = document.getElementById('avatarFormPlaceholder');
+            const removeAvatarCheck = document.getElementById('removeAvatarCheck');
+
+            if (avatarInput) {
+                avatarInput.addEventListener('change', function () {
+                    avatarErr.textContent = '';
+                    if (!this.files || this.files.length === 0) {
+                        currentAvatarUrl = (removeAvatarCheck && removeAvatarCheck.checked) ? '' : savedAvatarUrl;
+                        syncFormThumb();
+                        renderPreview();
+                        return;
+                    }
+                    const f = this.files[0];
+                    const n = f.name.toLowerCase();
+                    if (!n.endsWith('.jpg') && !n.endsWith('.jpeg') && !n.endsWith('.png') && !n.endsWith('.webp')) {
+                        avatarErr.textContent = 'Ảnh chỉ chấp nhận định dạng .jpg, .png hoặc .webp.';
+                        this.value = '';
+                        return;
+                    }
+                    if (f.size > 2 * 1024 * 1024) {
+                        avatarErr.textContent = 'Dung lượng ảnh đại diện tối đa 2MB.';
+                        this.value = '';
+                        return;
+                    }
+                    if (removeAvatarCheck) removeAvatarCheck.checked = false;
+                    const reader = new FileReader();
+                    reader.onload = function (ev) {
+                        currentAvatarUrl = ev.target.result || '';
+                        syncFormThumb();
+                        renderPreview();
+                    };
+                    reader.readAsDataURL(f);
+                });
+            }
+
+            if (removeAvatarCheck) {
+                removeAvatarCheck.addEventListener('change', function () {
+                    if (this.checked) {
+                        if (avatarInput) avatarInput.value = '';
+                        currentAvatarUrl = '';
+                    } else {
+                        currentAvatarUrl = savedAvatarUrl;
+                    }
+                    syncFormThumb();
+                    renderPreview();
+                });
+            }
+
+            function syncFormThumb() {
+                if (!avatarPreviewImg) return;
+                if (currentAvatarUrl) {
+                    avatarPreviewImg.src = currentAvatarUrl;
+                    avatarPreviewImg.classList.remove('d-none');
+                    if (avatarPlaceholder) avatarPlaceholder.classList.add('d-none');
+                } else {
+                    avatarPreviewImg.src = '';
+                    avatarPreviewImg.classList.add('d-none');
+                    if (avatarPlaceholder) avatarPlaceholder.classList.remove('d-none');
+                }
+            }
+
             const formatLines = text => {
                 if (!text) return '';
                 return text.split(/\r?\n/).map(line => {
@@ -228,14 +327,23 @@
                     val('PortfolioUrl')
                 ].filter(Boolean);
 
+                const avatarImgHtml = currentAvatarUrl
+                    ? `<img src="${esc(currentAvatarUrl)}" alt="Avatar" class="cv-avatar cv-avatar-mini" />`
+                    : '';
+
                 if (tpl === 'modern') {
                     const contactHtml = contacts.length
                         ? `<div class="cv-sec"><div class="cv-sec-title">THÔNG TIN LIÊN HỆ</div><div class="cv-sec-body">${contacts.map(c => `<div>${esc(c)}</div>`).join('')}</div></div>`
                         : '';
                     preview.innerHTML = `
                         <div class="cv-modern-header">
-                            <div class="cv-name">${esc(fullName)}</div>
-                            ${pos ? `<div class="cv-pos">${esc(pos)}</div>` : ''}
+                            <div class="cv-modern-header-wrap">
+                                ${avatarImgHtml}
+                                <div>
+                                    <div class="cv-name">${esc(fullName)}</div>
+                                    ${pos ? `<div class="cv-pos">${esc(pos)}</div>` : ''}
+                                </div>
+                            </div>
                         </div>
                         <div class="cv-modern-body">
                             <div class="cv-modern-left">
@@ -251,13 +359,34 @@
                                 ${sectionHtml('HỌC VẤN', val('Education'))}
                             </div>
                         </div>`;
-                } else {
+                } else if (tpl === 'classic') {
                     const contactLine = contacts.map(esc).join(' &nbsp;|&nbsp; ');
                     preview.innerHTML = `
                         <div class="cv-single-header">
-                            <div class="cv-name">${esc(tpl === 'classic' ? fullName.toUpperCase() : fullName)}</div>
+                            ${avatarImgHtml ? `<div class="mb-2">${avatarImgHtml}</div>` : ''}
+                            <div class="cv-name">${esc(fullName.toUpperCase())}</div>
                             ${pos ? `<div class="cv-pos">${esc(pos)}</div>` : ''}
                             ${contactLine ? `<div class="cv-contact-line">${contactLine}</div>` : ''}
+                        </div>
+                        <div class="cv-single-body">
+                            ${sectionHtml('MỤC TIÊU NGHỀ NGHIỆP', val('Summary'))}
+                            ${sectionHtml('KINH NGHIỆM LÀM VIỆC', val('Experience'))}
+                            ${sectionHtml('DỰ ÁN NỔI BẬT', val('Projects'))}
+                            ${sectionHtml('HỌC VẤN', val('Education'))}
+                            ${sectionHtml('KỸ NĂNG', val('Skills'))}
+                            ${sectionHtml('CHỨNG CHỈ & GIẢI THƯỞNG', val('Certifications'))}
+                            ${sectionHtml('NGOẠI NGỮ', val('Languages'))}
+                        </div>`;
+                } else {
+                    const contactLine = contacts.map(esc).join(' &nbsp;|&nbsp; ');
+                    preview.innerHTML = `
+                        <div class="cv-minimal-header-wrap mb-3">
+                            <div class="cv-single-header mb-0 flex-grow-1">
+                                <div class="cv-name">${esc(fullName)}</div>
+                                ${pos ? `<div class="cv-pos">${esc(pos)}</div>` : ''}
+                                ${contactLine ? `<div class="cv-contact-line">${contactLine}</div>` : ''}
+                            </div>
+                            ${avatarImgHtml}
                         </div>
                         <div class="cv-single-body">
                             ${sectionHtml('MỤC TIÊU NGHỀ NGHIỆP', val('Summary'))}

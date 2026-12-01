@@ -152,7 +152,7 @@ namespace JobPortal.Controllers
             {
                 ViewBag.Applied = await _db.Applications.AnyAsync(a => a.JobId == id && a.CandidateId == uid);
                 ViewBag.CandidateCvs = await _db.CandidateCvs
-                    .Where(c => c.CandidateId == uid)
+                    .Where(c => c.CandidateId == uid && c.UploadedStoredFileName == null)
                     .OrderByDescending(c => c.IsDefault)
                     .ThenByDescending(c => c.UpdatedAt)
                     .ToListAsync();
@@ -253,6 +253,11 @@ namespace JobPortal.Controllers
                     {
                         ModelState.AddModelError("SelectedCvId", "CV đã chọn không hợp lệ.");
                     }
+                    else if (selectedCv.IsUploadedFile &&
+                             !System.IO.File.Exists(_files.CvPath(selectedCv.UploadedStoredFileName!)))
+                    {
+                        ModelState.AddModelError("SelectedCvId", "File CV đã tải lên không còn tồn tại trên máy chủ.");
+                    }
                 }
             }
             else
@@ -287,9 +292,18 @@ namespace JobPortal.Controllers
 
             if (useSystemCv && selectedCv != null)
             {
-                byte[] pdfBytes = _pdf.GeneratePdf(selectedCv);
-                storedName = await _files.SaveCvBytesAsync(pdfBytes, ".pdf");
-                originalFileName = _files.SanitizePdfFileName(selectedCv.Title);
+                if (selectedCv.IsUploadedFile)
+                {
+                    storedName = await _files.CopyCvAsync(selectedCv.UploadedStoredFileName!);
+                    originalFileName = selectedCv.UploadedOriginalFileName ?? _files.SanitizePdfFileName(selectedCv.Title);
+                }
+                else
+                {
+                    string? avatarDiskPath = _files.AvatarDiskPath(selectedCv.AvatarPath);
+                    byte[] pdfBytes = _pdf.GeneratePdf(selectedCv, null, avatarDiskPath);
+                    storedName = await _files.SaveCvBytesAsync(pdfBytes, ".pdf");
+                    originalFileName = _files.SanitizePdfFileName(selectedCv.Title);
+                }
             }
             else
             {

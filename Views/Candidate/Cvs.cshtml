@@ -6,12 +6,17 @@
 <div class="container py-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
         <div class="page-title mb-0">
-            <h3 class="mb-0">CV trực tuyến của tôi</h3>
-            <div class="small text-muted">Tạo nhiều phiên bản CV, tối ưu bằng AI, tải PDF và dùng ngay khi ứng tuyển</div>
+            <h3 class="mb-0">CV của tôi</h3>
+            <div class="small text-muted">Tạo CV trực tuyến (có ảnh đại diện &amp; AI gợi ý) hoặc tải lên file CV có sẵn để dùng ngay khi ứng tuyển</div>
         </div>
-        <a asp-action="CreateCv" class="btn btn-amber">
-            <i class="bi bi-plus-circle-fill me-1"></i>Tạo CV mới (hỗ trợ AI)
-        </a>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-outline-teal" data-bs-toggle="modal" data-bs-target="#uploadCvModal">
+                <i class="bi bi-cloud-upload-fill me-1"></i>Tải CV từ máy lên
+            </button>
+            <a asp-action="CreateCv" class="btn btn-amber">
+                <i class="bi bi-plus-circle-fill me-1"></i>Tạo CV mới (hỗ trợ AI)
+            </a>
+        </div>
     </div>
 
     @if (!Model.Any())
@@ -22,11 +27,16 @@
             </div>
             <h5 class="fw-bold mb-2">Bạn chưa có CV nào trên hệ thống</h5>
             <p class="text-muted mb-4">
-                Tạo CV chuyên nghiệp chỉ trong vài phút với 3 mẫu thiết kế và trợ lý Gemini AI gợi ý nội dung theo vị trí ứng tuyển.
+                Tạo CV chuyên nghiệp chỉ trong vài phút với 3 mẫu thiết kế + ảnh đại diện + trợ lý Gemini AI, hoặc tải lên file CV (.pdf, .doc, .docx) có sẵn của bạn.
             </p>
-            <a asp-action="CreateCv" class="btn btn-teal btn-lg">
-                <i class="bi bi-stars me-1"></i>Tạo CV đầu tiên ngay
-            </a>
+            <div class="d-flex flex-wrap justify-content-center gap-2">
+                <a asp-action="CreateCv" class="btn btn-teal btn-lg">
+                    <i class="bi bi-stars me-1"></i>Tạo CV đầu tiên ngay
+                </a>
+                <button type="button" class="btn btn-outline-teal btn-lg" data-bs-toggle="modal" data-bs-target="#uploadCvModal">
+                    <i class="bi bi-cloud-upload me-1"></i>Tải file CV có sẵn
+                </button>
+            </div>
         </div>
     }
     else
@@ -34,18 +44,20 @@
         <div class="row g-4">
             @foreach (var cv in Model)
             {
-                string tplLabel = cv.Template switch
-                {
-                    "classic" => "Cổ điển",
-                    "minimal" => "Tối giản",
-                    _ => "Hiện đại"
-                };
+                string tplLabel = cv.IsUploadedFile
+                    ? "CV tải lên"
+                    : cv.Template switch
+                    {
+                        "classic" => "Cổ điển",
+                        "minimal" => "Tối giản",
+                        _ => "Hiện đại"
+                    };
 
                 <div class="col-md-6 col-lg-4">
                     <div class="card-custom h-100 d-flex flex-column">
                         <div class="card-custom-header d-flex justify-content-between align-items-center">
                             <span class="text-truncate me-2" title="@cv.Title">
-                                <i class="bi bi-file-earmark-person me-1"></i>@cv.Title
+                                <i class="bi @(cv.IsUploadedFile ? "bi-file-earmark-arrow-up" : "bi-file-earmark-person") me-1"></i>@cv.Title
                             </span>
                             @if (cv.IsDefault)
                             {
@@ -53,33 +65,69 @@
                             }
                         </div>
                         <div class="p-3 flex-grow-1 d-flex flex-column">
-                            <h6 class="fw-bold mb-1" style="color: #0e6b5e;">@cv.FullName</h6>
-                            <div class="small text-muted mb-2">
-                                @(string.IsNullOrWhiteSpace(cv.JobPosition) ? "Chưa nhập vị trí ứng tuyển" : cv.JobPosition)
+                            <div class="d-flex align-items-center gap-3 mb-2">
+                                @if (!cv.IsUploadedFile && !string.IsNullOrWhiteSpace(cv.AvatarPath))
+                                {
+                                    <img src="/uploads/avatars/@cv.AvatarPath" alt="@cv.FullName" class="cv-card-avatar" />
+                                }
+                                else if (cv.IsUploadedFile)
+                                {
+                                    <div class="cv-card-avatar d-flex align-items-center justify-content-center bg-light text-teal">
+                                        <i class="bi bi-file-earmark-pdf fs-4"></i>
+                                    </div>
+                                }
+                                <div class="min-w-0">
+                                    <h6 class="fw-bold mb-1 text-truncate" style="color: #0e6b5e;">@cv.FullName</h6>
+                                    <div class="small text-muted text-truncate">
+                                        @(string.IsNullOrWhiteSpace(cv.JobPosition) ? "Chưa nhập vị trí ứng tuyển" : cv.JobPosition)
+                                    </div>
+                                </div>
                             </div>
 
                             <div class="mb-3 d-flex flex-wrap gap-1">
-                                <span class="badge bg-light text-dark border">Mẫu: @tplLabel</span>
+                                <span class="badge @(cv.IsUploadedFile ? "bg-info text-dark" : "bg-light text-dark border")">@tplLabel</span>
                                 <span class="badge bg-light text-muted border">
                                     Cập nhật: @cv.UpdatedAt.ToString("dd/MM/yyyy")
                                 </span>
                             </div>
 
-                            @if (!string.IsNullOrWhiteSpace(cv.Summary))
+                            @if (cv.IsUploadedFile)
+                            {
+                                <p class="small text-muted mb-3 text-truncate" title="@cv.UploadedOriginalFileName">
+                                    <i class="bi bi-paperclip me-1"></i>@cv.UploadedOriginalFileName
+                                </p>
+                            }
+                            else if (!string.IsNullOrWhiteSpace(cv.Summary))
                             {
                                 <p class="small text-muted mb-3 cv-card-summary">@cv.Summary</p>
                             }
 
                             <div class="mt-auto pt-2 border-top d-flex flex-wrap gap-2">
-                                <a asp-action="PreviewCv" asp-route-id="@cv.Id" class="btn btn-sm btn-teal">
-                                    <i class="bi bi-eye me-1"></i>Xem &amp; In
-                                </a>
-                                <a asp-action="DownloadCvPdf" asp-route-id="@cv.Id" class="btn btn-sm btn-outline-teal">
-                                    <i class="bi bi-file-earmark-pdf me-1"></i>Tải PDF
-                                </a>
-                                <a asp-action="EditCv" asp-route-id="@cv.Id" class="btn btn-sm btn-outline-secondary">
-                                    <i class="bi bi-pencil me-1"></i>Sửa
-                                </a>
+                                @if (cv.IsUploadedFile)
+                                {
+                                    <a asp-action="ViewUploadedCv" asp-route-id="@cv.Id" target="_blank" class="btn btn-sm btn-teal">
+                                        <i class="bi bi-eye me-1"></i>Xem CV
+                                    </a>
+                                    <a asp-action="ViewUploadedCv" asp-route-id="@cv.Id" asp-route-download="true" class="btn btn-sm btn-outline-teal">
+                                        <i class="bi bi-download me-1"></i>Tải file
+                                    </a>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary btn-edit-uploaded"
+                                            data-id="@cv.Id" data-title="@cv.Title" data-pos="@cv.JobPosition">
+                                        <i class="bi bi-pencil me-1"></i>Đổi tên / File
+                                    </button>
+                                }
+                                else
+                                {
+                                    <a asp-action="PreviewCv" asp-route-id="@cv.Id" class="btn btn-sm btn-teal">
+                                        <i class="bi bi-eye me-1"></i>Xem &amp; In
+                                    </a>
+                                    <a asp-action="DownloadCvPdf" asp-route-id="@cv.Id" class="btn btn-sm btn-outline-teal">
+                                        <i class="bi bi-file-earmark-pdf me-1"></i>Tải PDF
+                                    </a>
+                                    <a asp-action="EditCv" asp-route-id="@cv.Id" class="btn btn-sm btn-outline-secondary">
+                                        <i class="bi bi-pencil me-1"></i>Sửa
+                                    </a>
+                                }
                             </div>
                             <div class="mt-2 d-flex justify-content-between align-items-center">
                                 @if (!cv.IsDefault)
@@ -111,3 +159,135 @@
         </div>
     }
 </div>
+
+<!-- Modal tải lên file CV có sẵn -->
+<div class="modal fade" id="uploadCvModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="uploadCvForm" asp-action="UploadCv" method="post" enctype="multipart/form-data">
+                <div class="modal-header" style="background-color: #0e6b5e; color: #fff;">
+                    <h5 class="modal-title"><i class="bi bi-cloud-upload me-2"></i>Tải CV có sẵn lên hệ thống</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="uploadTitle" class="form-label fw-semibold">Tiêu đề CV <span class="text-danger">*</span></label>
+                        <input id="uploadTitle" name="Title" class="form-control" maxlength="150" required placeholder="VD: CV Backend .NET (PDF)" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="uploadJobPosition" class="form-label fw-semibold">Vị trí ứng tuyển</label>
+                        <input id="uploadJobPosition" name="JobPosition" class="form-control" maxlength="120" placeholder="VD: Lập trình viên ASP.NET Core" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="uploadCvFileInput" class="form-label fw-semibold">Chọn tệp CV (.pdf, .doc, .docx - tối đa 5MB) <span class="text-danger">*</span></label>
+                        <input id="uploadCvFileInput" type="file" name="CvFile" accept=".pdf,.doc,.docx" class="form-control" required />
+                        <div id="uploadCvFileError" class="text-danger small mt-1"></div>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="uploadIsDefault" name="IsDefault" value="true" />
+                        <label class="form-check-label fw-semibold" for="uploadIsDefault">Đặt làm CV mặc định khi ứng tuyển</label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button id="btnSubmitUploadCv" type="submit" class="btn btn-teal">
+                        <i class="bi bi-upload me-1"></i>Tải lên &amp; Lưu
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal chỉnh sửa / thay tệp CV đã tải lên -->
+<div class="modal fade" id="editUploadedCvModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="editUploadedCvForm" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <div class="modal-header" style="background-color: #0e6b5e; color: #fff;">
+                    <h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i>Cập nhật CV tải lên</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="editUpTitle" class="form-label fw-semibold">Tiêu đề CV <span class="text-danger">*</span></label>
+                        <input id="editUpTitle" name="Title" class="form-control" maxlength="150" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="editUpJobPosition" class="form-label fw-semibold">Vị trí ứng tuyển</label>
+                        <input id="editUpJobPosition" name="JobPosition" class="form-control" maxlength="120" />
+                    </div>
+                    <div class="mb-1">
+                        <label for="editUpFileInput" class="form-label fw-semibold">Thay tệp CV mới (bỏ trống nếu giữ nguyên tệp cũ)</label>
+                        <input id="editUpFileInput" type="file" name="CvFile" accept=".pdf,.doc,.docx" class="form-control" />
+                        <div id="editUpFileError" class="text-danger small mt-1"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button id="btnSubmitEditUpCv" type="submit" class="btn btn-teal">
+                        <i class="bi bi-save2 me-1"></i>Lưu thay đổi
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            function bindCvFileCheck(inputId, errId, btnId) {
+                const fileInput = document.getElementById(inputId);
+                const errEl = document.getElementById(errId);
+                const submitBtn = document.getElementById(btnId);
+                if (!fileInput) return;
+
+                fileInput.addEventListener('change', function () {
+                    errEl.textContent = '';
+                    submitBtn.disabled = false;
+                    if (!this.files || this.files.length === 0) return;
+
+                    const f = this.files[0];
+                    const name = f.name.toLowerCase();
+                    if (!name.endsWith('.pdf') && !name.endsWith('.doc') && !name.endsWith('.docx')) {
+                        errEl.textContent = 'Chỉ chấp nhận tệp .pdf, .doc hoặc .docx.';
+                        submitBtn.disabled = true;
+                        return;
+                    }
+                    if (f.size > 5 * 1024 * 1024) {
+                        errEl.textContent = 'Dung lượng tệp CV không được vượt quá 5MB.';
+                        submitBtn.disabled = true;
+                    }
+                });
+            }
+
+            bindCvFileCheck('uploadCvFileInput', 'uploadCvFileError', 'btnSubmitUploadCv');
+            bindCvFileCheck('editUpFileInput', 'editUpFileError', 'btnSubmitEditUpCv');
+
+            const editModalEl = document.getElementById('editUploadedCvModal');
+            if (editModalEl) {
+                const editModal = new bootstrap.Modal(editModalEl);
+                const form = document.getElementById('editUploadedCvForm');
+                const titleIn = document.getElementById('editUpTitle');
+                const posIn = document.getElementById('editUpJobPosition');
+                const fileIn = document.getElementById('editUpFileInput');
+                const errEl = document.getElementById('editUpFileError');
+                const btn = document.getElementById('btnSubmitEditUpCv');
+
+                document.querySelectorAll('.btn-edit-uploaded').forEach(b => {
+                    b.addEventListener('click', function () {
+                        form.action = '/Candidate/UpdateUploadedCv/' + this.dataset.id;
+                        titleIn.value = this.dataset.title || '';
+                        posIn.value = this.dataset.pos || '';
+                        fileIn.value = '';
+                        errEl.textContent = '';
+                        btn.disabled = false;
+                        editModal.show();
+                    });
+                });
+            }
+        })();
+    </script>
+}

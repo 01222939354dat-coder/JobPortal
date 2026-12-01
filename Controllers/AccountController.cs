@@ -65,7 +65,7 @@ namespace JobPortal.Controllers
             {
                 foreach (var error in result.Errors)
                 {
-                    ModelState.AddModelError("", error.Description);
+                    ModelState.AddModelError("", TranslateIdentityError(error));
                 }
                 return View(model);
             }
@@ -197,7 +197,7 @@ namespace JobPortal.Controllers
             {
                 foreach (var error in result.Errors)
                 {
-                    ModelState.AddModelError("", error.Description);
+                    ModelState.AddModelError("", TranslateIdentityError(error));
                 }
                 return View(model);
             }
@@ -207,6 +207,20 @@ namespace JobPortal.Controllers
             await _signInManager.RefreshSignInAsync(user);
             TempData["Success"] = "Đổi mật khẩu thành công!";
             return RedirectToAction("ChangePassword");
+        }
+
+        private static string TranslateIdentityError(IdentityError error)
+        {
+            return error.Code switch
+            {
+                "PasswordTooShort" => "Mật khẩu phải có tối thiểu 8 ký tự.",
+                "PasswordRequiresDigit" => "Mật khẩu phải chứa ít nhất 1 chữ số (0-9).",
+                "PasswordRequiresLower" => "Mật khẩu phải chứa ít nhất 1 chữ cái thường (a-z).",
+                "PasswordRequiresUpper" => "Mật khẩu phải chứa ít nhất 1 chữ cái hoa (A-Z).",
+                "PasswordMismatch" => "Mật khẩu hiện tại không chính xác.",
+                "DuplicateEmail" or "DuplicateUserName" => "Email này đã được đăng ký tài khoản.",
+                _ => error.Description
+            };
         }
     }
 }

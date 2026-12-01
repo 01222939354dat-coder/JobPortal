@@ -87,11 +87,19 @@
         @if (activeTpl == "modern")
         {
             <div class="cv-modern-header">
-                <div class="cv-name">@Model.FullName</div>
-                @if (!string.IsNullOrWhiteSpace(Model.JobPosition))
-                {
-                    <div class="cv-pos">@Model.JobPosition</div>
-                }
+                <div class="cv-modern-header-wrap">
+                    @if (!string.IsNullOrWhiteSpace(Model.AvatarPath))
+                    {
+                        <img src="/uploads/avatars/@Model.AvatarPath" alt="@Model.FullName" class="cv-avatar" />
+                    }
+                    <div>
+                        <div class="cv-name">@Model.FullName</div>
+                        @if (!string.IsNullOrWhiteSpace(Model.JobPosition))
+                        {
+                            <div class="cv-pos">@Model.JobPosition</div>
+                        }
+                    </div>
+                </div>
             </div>
             <div class="cv-modern-body">
                 <div class="cv-modern-left">
@@ -163,17 +171,46 @@
         }
         else
         {
-            <div class="cv-single-header">
-                <div class="cv-name">@(activeTpl == "classic" ? Model.FullName.ToUpperInvariant() : Model.FullName)</div>
-                @if (!string.IsNullOrWhiteSpace(Model.JobPosition))
-                {
-                    <div class="cv-pos">@Model.JobPosition</div>
-                }
-                @if (contacts.Any())
-                {
-                    <div class="cv-contact-line">@string.Join("  |  ", contacts)</div>
-                }
-            </div>
+            @if (activeTpl == "minimal")
+            {
+                <div class="cv-minimal-header-wrap mb-3">
+                    <div class="cv-single-header mb-0 flex-grow-1">
+                        <div class="cv-name">@Model.FullName</div>
+                        @if (!string.IsNullOrWhiteSpace(Model.JobPosition))
+                        {
+                            <div class="cv-pos">@Model.JobPosition</div>
+                        }
+                        @if (contacts.Any())
+                        {
+                            <div class="cv-contact-line">@string.Join("  |  ", contacts)</div>
+                        }
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(Model.AvatarPath))
+                    {
+                        <img src="/uploads/avatars/@Model.AvatarPath" alt="@Model.FullName" class="cv-avatar" />
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="cv-single-header">
+                    @if (!string.IsNullOrWhiteSpace(Model.AvatarPath))
+                    {
+                        <div class="mb-2">
+                            <img src="/uploads/avatars/@Model.AvatarPath" alt="@Model.FullName" class="cv-avatar" />
+                        </div>
+                    }
+                    <div class="cv-name">@Model.FullName.ToUpperInvariant()</div>
+                    @if (!string.IsNullOrWhiteSpace(Model.JobPosition))
+                    {
+                        <div class="cv-pos">@Model.JobPosition</div>
+                    }
+                    @if (contacts.Any())
+                    {
+                        <div class="cv-contact-line">@string.Join("  |  ", contacts)</div>
+                    }
+                </div>
+            }
             <div class="cv-single-body">
                 @if (!string.IsNullOrWhiteSpace(Model.Summary))
                 {

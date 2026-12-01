@@ -53,10 +53,15 @@
                 <tbody>
                     @foreach (var item in Model)
                     {
+                        bool canAiEvaluate = item.CandidateCv != null && !item.CandidateCv.IsUploadedFile;
                         <tr>
                             <td class="fw-semibold">@item.FullName</td>
                             <td>@item.Phone</td>
-                            <td class="small">@item.OriginalFileName</td>
+                            <td class="small">
+                                <a asp-action="ViewCv" asp-route-id="@item.Id" target="_blank" class="fw-semibold">
+                                    <i class="bi bi-file-earmark-text me-1"></i>@item.OriginalFileName
+                                </a>
+                            </td>
                             <td>@item.AppliedAt.ToString("dd/MM/yyyy HH:mm")</td>
                             <td>
                                 @if (item.Status == ApplicationStatus.Submitted)
@@ -79,6 +84,13 @@
                             <td class="text-nowrap">
                                 <a class="btn btn-sm btn-outline-teal" asp-action="ViewCv" asp-route-id="@item.Id" target="_blank">Xem CV</a>
                                 <a class="btn btn-sm btn-outline-secondary" asp-action="Download" asp-route-id="@item.Id">Tải CV</a>
+                                @if (canAiEvaluate)
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-warning text-dark btn-ai-eval"
+                                            data-app-id="@item.Id" data-candidate="@item.FullName">
+                                        <i class="bi bi-stars me-1"></i>AI đánh giá
+                                    </button>
+                                }
 
                                 @if (item.Status == ApplicationStatus.Submitted)
                                 {
@@ -114,3 +126,81 @@
         </div>
     </div>
 </div>
+
+<!-- Modal AI Đánh giá hồ sơ ứng viên -->
+<div class="modal fade" id="aiEvalModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header" style="background-color: #0e6b5e; color: #fff;">
+                <h5 class="modal-title"><i class="bi bi-stars text-warning me-2"></i>AI Sàng lọc &amp; Đánh giá hồ sơ: <span id="aiEvalName"></span></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body" id="aiEvalBody">
+                <div class="text-muted">Đang phân tích...</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+            </div>
+        </div>
+    </div>
+</div>
+@Html.AntiForgeryToken()
+
+@section Scripts {
+    <script>
+        (function () {
+            const modalEl = document.getElementById('aiEvalModal');
+            if (!modalEl) return;
+            const modal = new bootstrap.Modal(modalEl);
+            const nameEl = document.getElementById('aiEvalName');
+            const bodyEl = document.getElementById('aiEvalBody');
+            const esc = s => (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+            document.querySelectorAll('.btn-ai-eval').forEach(btn => {
+                btn.addEventListener('click', async function () {
+                    const appId = parseInt(this.dataset.appId, 10);
+                    const candName = this.dataset.candidate || '';
+                    const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+
+                    nameEl.textContent = candName;
+                    bodyEl.innerHTML = '<div class="py-3 text-center text-muted">Gemini AI đang đối chiếu CV ứng viên với yêu cầu tuyển dụng...</div>';
+                    modal.show();
+
+                    try {
+                        const res = await fetch('/Ai/EmployerEvaluate', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token },
+                            body: JSON.stringify({ applicationId: appId })
+                        });
+                        const json = await res.json();
+                        if (!json.success) {
+                            bodyEl.innerHTML = `<div class="alert alert-danger mb-0">${esc(json.error)}</div>`;
+                            return;
+                        }
+
+                        const d = json.data || {};
+                        const color = d.score >= 75 ? 'bg-success' : (d.score >= 50 ? 'bg-warning text-dark' : 'bg-danger');
+                        const matched = (d.matchedSkills || []).map(x => `<span class="badge bg-success-subtle text-success border me-1 mb-1">${esc(x)}</span>`).join('');
+                        const missing = (d.missingSkills || []).map(x => `<span class="badge bg-danger-subtle text-danger border me-1 mb-1">${esc(x)}</span>`).join('');
+                        const sug = (d.suggestions || []).map(x => `<li>${esc(x)}</li>`).join('');
+
+                        bodyEl.innerHTML = `
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <strong>Mức độ phù hợp với vị trí:</strong>
+                                <span class="badge ${color} fs-6">${d.score}%</span>
+                            </div>
+                            <div class="progress mb-3" style="height: 10px;">
+                                <div class="progress-bar ${color}" style="width: ${d.score}%;"></div>
+                            </div>
+                            <p>${esc(d.summary)}</p>
+                            ${matched ? `<div class="mb-2"><strong class="d-block mb-1">Điểm phù hợp:</strong>${matched}</div>` : ''}
+                            ${missing ? `<div class="mb-2"><strong class="d-block mb-1">Điểm còn thiếu / cần hỏi thêm:</strong>${missing}</div>` : ''}
+                            ${sug ? `<div><strong>Gợi ý khi phỏng vấn / đánh giá:</strong><ul class="ps-3 mb-0 mt-1">${sug}</ul></div>` : ''}`;
+                    } catch {
+                        bodyEl.innerHTML = '<div class="alert alert-danger mb-0">Lỗi kết nối tới dịch vụ AI.</div>';
+                    }
+                });
+            });
+        })();
+    </script>
+}

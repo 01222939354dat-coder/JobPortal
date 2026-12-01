@@ -108,7 +108,9 @@ namespace JobPortal.Controllers
 
             if (logoFile != null && logoFile.Length > 0)
             {
-                company.LogoPath = await _files.SaveLogoAsync(logoFile);
+                string newLogo = await _files.SaveLogoAsync(logoFile);
+                _files.DeleteLogo(company.LogoPath);
+                company.LogoPath = newLogo;
             }
 
             await _db.SaveChangesAsync();
@@ -209,6 +211,12 @@ namespace JobPortal.Controllers
                 return Forbid();
             }
 
+            if (job.Status == JobStatus.Closed)
+            {
+                TempData["Error"] = "Không thể chỉnh sửa tin tuyển dụng đã đóng.";
+                return RedirectToAction("Jobs");
+            }
+
             await LoadDropdownsAsync(job.CategoryId, job.LocationId);
             return View("JobForm", job);
         }
@@ -233,6 +241,12 @@ namespace JobPortal.Controllers
             if (job.CompanyId != company.Id)
             {
                 return Forbid();
+            }
+
+            if (job.Status == JobStatus.Closed)
+            {
+                TempData["Error"] = "Không thể chỉnh sửa tin tuyển dụng đã đóng.";
+                return RedirectToAction("Jobs");
             }
 
             ValidateJob(input);
@@ -354,6 +368,7 @@ namespace JobPortal.Controllers
             }
 
             var allApps = await _db.Applications
+                .Include(a => a.CandidateCv)
                 .Where(a => a.JobId == id)
                 .OrderByDescending(a => a.AppliedAt)
                 .ToListAsync();
