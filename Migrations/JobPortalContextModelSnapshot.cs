@@ -33,6 +33,9 @@ namespace JobPortal.Migrations
                     b.Property<DateTime>("AppliedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("CandidateCvId")
+                        .HasColumnType("int");
+
                     b.Property<string>("CandidateId")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
@@ -70,12 +73,14 @@ namespace JobPortal.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CandidateCvId");
+
                     b.HasIndex("CandidateId");
 
                     b.HasIndex("JobId", "CandidateId")
                         .IsUnique();
 
-                    b.ToTable("Applications");
+                    b.ToTable("Applications", (string)null);
                 });
 
             modelBuilder.Entity("JobPortal.Models.ApplicationUser", b =>
@@ -152,6 +157,101 @@ namespace JobPortal.Migrations
                         .HasFilter("[NormalizedUserName] IS NOT NULL");
 
                     b.ToTable("AspNetUsers", (string)null);
+                });
+
+            modelBuilder.Entity("JobPortal.Models.CandidateCv", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("CandidateId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Certifications")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DateOfBirth")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Education")
+                        .HasMaxLength(3000)
+                        .HasColumnType("nvarchar(3000)");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("Experience")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("JobPosition")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("Languages")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("PortfolioUrl")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("Projects")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("Skills")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Summary")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Template")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CandidateId");
+
+                    b.ToTable("CandidateCvs", (string)null);
                 });
 
             modelBuilder.Entity("JobPortal.Models.Category", b =>
@@ -283,7 +383,7 @@ namespace JobPortal.Migrations
 
                     b.HasIndex("Status", "IsDeleted", "Deadline");
 
-                    b.ToTable("Jobs", t =>
+                    b.ToTable("Jobs", null, t =>
                         {
                             t.HasCheckConstraint("CK_Jobs_RejectReason", "[Status] <> 'Rejected' OR ([RejectReason] IS NOT NULL AND LEN([RejectReason]) > 0)");
 
@@ -447,6 +547,11 @@ namespace JobPortal.Migrations
 
             modelBuilder.Entity("JobPortal.Models.Application", b =>
                 {
+                    b.HasOne("JobPortal.Models.CandidateCv", "CandidateCv")
+                        .WithMany()
+                        .HasForeignKey("CandidateCvId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("JobPortal.Models.ApplicationUser", "Candidate")
                         .WithMany("Applications")
                         .HasForeignKey("CandidateId")
@@ -461,7 +566,20 @@ namespace JobPortal.Migrations
 
                     b.Navigation("Candidate");
 
+                    b.Navigation("CandidateCv");
+
                     b.Navigation("Job");
+                });
+
+            modelBuilder.Entity("JobPortal.Models.CandidateCv", b =>
+                {
+                    b.HasOne("JobPortal.Models.ApplicationUser", "Candidate")
+                        .WithMany("Cvs")
+                        .HasForeignKey("CandidateId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Candidate");
                 });
 
             modelBuilder.Entity("JobPortal.Models.Company", b =>
@@ -558,6 +676,8 @@ namespace JobPortal.Migrations
                     b.Navigation("Applications");
 
                     b.Navigation("Company");
+
+                    b.Navigation("Cvs");
                 });
 
             modelBuilder.Entity("JobPortal.Models.Category", b =>

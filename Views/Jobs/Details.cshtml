@@ -13,6 +13,7 @@
 
     int daysLeft = (Model.Deadline.Date - DateTime.Today).Days;
     var relatedJobs = ViewBag.RelatedJobs as List<JobPortal.Models.Job> ?? new List<JobPortal.Models.Job>();
+    var candidateCvs = ViewBag.CandidateCvs as List<JobPortal.Models.CandidateCv> ?? new List<JobPortal.Models.CandidateCv>();
 
     string companyInitials = "JP";
     if (!string.IsNullOrWhiteSpace(Model.Company?.Name))
@@ -154,6 +155,42 @@
                     </a>
                 </div>
             </div>
+
+            @if (User.IsInRole("Candidate") && !isExpired)
+            {
+                <div class="card-custom mt-3">
+                    <div class="card-custom-header d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-stars text-warning me-2"></i>AI Đánh giá độ phù hợp</span>
+                        <span class="badge bg-warning text-dark">Gemini</span>
+                    </div>
+                    <div class="p-3">
+                        @if (candidateCvs.Any())
+                        {
+                            @Html.AntiForgeryToken()
+                            <label for="matchCvSelect" class="form-label small fw-semibold">Chọn CV của bạn để đối chiếu:</label>
+                            <select id="matchCvSelect" class="form-select form-select-sm mb-2">
+                                @foreach (var cv in candidateCvs)
+                                {
+                                    <option value="@cv.Id">@cv.Title @(cv.IsDefault ? "(Mặc định)" : "")</option>
+                                }
+                            </select>
+                            <button type="button" id="btnJobMatch" data-job-id="@Model.Id" class="btn btn-sm btn-teal w-100">
+                                <i class="bi bi-cpu me-1"></i>Phân tích độ phù hợp với AI
+                            </button>
+                            <div id="jobMatchOutput" class="mt-3 d-none"></div>
+                        }
+                        else
+                        {
+                            <p class="small text-muted mb-2">
+                                Tạo CV trực tuyến để AI chấm điểm độ phù hợp và gợi ý chỉnh sửa trước khi ứng tuyển.
+                            </p>
+                            <a asp-controller="Candidate" asp-action="CreateCv" class="btn btn-sm btn-outline-teal w-100">
+                                <i class="bi bi-plus-circle me-1"></i>Tạo CV ngay
+                            </a>
+                        }
+                    </div>
+                </div>
+            }
         </div>
     </div>
 
@@ -191,4 +228,63 @@
             </a>
         }
     </div>
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            const btn = document.getElementById('btnJobMatch');
+            if (!btn) return;
+            const out = document.getElementById('jobMatchOutput');
+            const esc = s => (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+            btn.addEventListener('click', async function () {
+                const cvId = parseInt(document.getElementById('matchCvSelect').value, 10);
+                const jobId = parseInt(btn.dataset.jobId, 10);
+                const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+
+                btn.disabled = true;
+                out.classList.remove('d-none');
+                out.innerHTML = '<div class="small text-muted">Gemini AI đang đối chiếu CV với tin tuyển dụng...</div>';
+
+                try {
+                    const res = await fetch('/Ai/JobMatch', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token },
+                        body: JSON.stringify({ jobId, cvId })
+                    });
+                    const json = await res.json();
+                    if (!json.success) {
+                        out.innerHTML = `<div class="alert alert-danger py-2 small mb-0">${esc(json.error)}</div>`;
+                        return;
+                    }
+
+                    const d = json.data || {};
+                    const color = d.score >= 75 ? 'bg-success' : (d.score >= 50 ? 'bg-warning text-dark' : 'bg-danger');
+                    const matched = (d.matchedSkills || []).map(x => `<span class="badge bg-success-subtle text-success border me-1 mb-1">${esc(x)}</span>`).join('');
+                    const missing = (d.missingSkills || []).map(x => `<span class="badge bg-danger-subtle text-danger border me-1 mb-1">${esc(x)}</span>`).join('');
+                    const sug = (d.suggestions || []).map(x => `<li>${esc(x)}</li>`).join('');
+
+                    out.innerHTML = `
+                        <div class="border rounded p-2 bg-light small">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <strong>Độ phù hợp:</strong>
+                                <span class="badge ${color} fs-6">${d.score}%</span>
+                            </div>
+                            <div class="progress mb-2" style="height: 8px;">
+                                <div class="progress-bar ${color}" style="width: ${d.score}%;"></div>
+                            </div>
+                            <p class="mb-2">${esc(d.summary)}</p>
+                            ${matched ? `<div class="mb-2"><strong class="d-block mb-1">Điểm mạnh / Phù hợp:</strong>${matched}</div>` : ''}
+                            ${missing ? `<div class="mb-2"><strong class="d-block mb-1">Còn thiếu:</strong>${missing}</div>` : ''}
+                            ${sug ? `<div><strong>Gợi ý cải thiện CV:</strong><ul class="ps-3 mb-0 mt-1">${sug}</ul></div>` : ''}
+                        </div>`;
+                } catch {
+                    out.innerHTML = '<div class="alert alert-danger py-2 small mb-0">Lỗi kết nối tới dịch vụ AI.</div>';
+                } finally {
+                    btn.disabled = false;
+                }
+            });
+        })();
+    </script>
 }

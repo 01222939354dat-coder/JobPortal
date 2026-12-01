@@ -1,0 +1,113 @@
+@model List<JobPortal.Models.CandidateCv>
+@{
+    ViewData["Title"] = "CV của tôi";
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div class="page-title mb-0">
+            <h3 class="mb-0">CV trực tuyến của tôi</h3>
+            <div class="small text-muted">Tạo nhiều phiên bản CV, tối ưu bằng AI, tải PDF và dùng ngay khi ứng tuyển</div>
+        </div>
+        <a asp-action="CreateCv" class="btn btn-amber">
+            <i class="bi bi-plus-circle-fill me-1"></i>Tạo CV mới (hỗ trợ AI)
+        </a>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="card-custom p-5 text-center">
+            <div class="mb-3">
+                <i class="bi bi-file-earmark-richtext text-teal" style="font-size: 3rem;"></i>
+            </div>
+            <h5 class="fw-bold mb-2">Bạn chưa có CV nào trên hệ thống</h5>
+            <p class="text-muted mb-4">
+                Tạo CV chuyên nghiệp chỉ trong vài phút với 3 mẫu thiết kế và trợ lý Gemini AI gợi ý nội dung theo vị trí ứng tuyển.
+            </p>
+            <a asp-action="CreateCv" class="btn btn-teal btn-lg">
+                <i class="bi bi-stars me-1"></i>Tạo CV đầu tiên ngay
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            @foreach (var cv in Model)
+            {
+                string tplLabel = cv.Template switch
+                {
+                    "classic" => "Cổ điển",
+                    "minimal" => "Tối giản",
+                    _ => "Hiện đại"
+                };
+
+                <div class="col-md-6 col-lg-4">
+                    <div class="card-custom h-100 d-flex flex-column">
+                        <div class="card-custom-header d-flex justify-content-between align-items-center">
+                            <span class="text-truncate me-2" title="@cv.Title">
+                                <i class="bi bi-file-earmark-person me-1"></i>@cv.Title
+                            </span>
+                            @if (cv.IsDefault)
+                            {
+                                <span class="badge bg-warning text-dark">Mặc định</span>
+                            }
+                        </div>
+                        <div class="p-3 flex-grow-1 d-flex flex-column">
+                            <h6 class="fw-bold mb-1" style="color: #0e6b5e;">@cv.FullName</h6>
+                            <div class="small text-muted mb-2">
+                                @(string.IsNullOrWhiteSpace(cv.JobPosition) ? "Chưa nhập vị trí ứng tuyển" : cv.JobPosition)
+                            </div>
+
+                            <div class="mb-3 d-flex flex-wrap gap-1">
+                                <span class="badge bg-light text-dark border">Mẫu: @tplLabel</span>
+                                <span class="badge bg-light text-muted border">
+                                    Cập nhật: @cv.UpdatedAt.ToString("dd/MM/yyyy")
+                                </span>
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(cv.Summary))
+                            {
+                                <p class="small text-muted mb-3 cv-card-summary">@cv.Summary</p>
+                            }
+
+                            <div class="mt-auto pt-2 border-top d-flex flex-wrap gap-2">
+                                <a asp-action="PreviewCv" asp-route-id="@cv.Id" class="btn btn-sm btn-teal">
+                                    <i class="bi bi-eye me-1"></i>Xem &amp; In
+                                </a>
+                                <a asp-action="DownloadCvPdf" asp-route-id="@cv.Id" class="btn btn-sm btn-outline-teal">
+                                    <i class="bi bi-file-earmark-pdf me-1"></i>Tải PDF
+                                </a>
+                                <a asp-action="EditCv" asp-route-id="@cv.Id" class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-pencil me-1"></i>Sửa
+                                </a>
+                            </div>
+                            <div class="mt-2 d-flex justify-content-between align-items-center">
+                                @if (!cv.IsDefault)
+                                {
+                                    <form asp-action="SetDefaultCv" asp-route-id="@cv.Id" method="post" class="m-0">
+                                        <button type="submit" class="btn btn-link btn-sm p-0 text-decoration-none">
+                                            <i class="bi bi-star me-1"></i>Đặt làm mặc định
+                                        </button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span class="small text-success fw-semibold">
+                                        <i class="bi bi-check2-circle me-1"></i>CV chính khi ứng tuyển
+                                    </span>
+                                }
+
+                                <form asp-action="DeleteCv" asp-route-id="@cv.Id" method="post" class="m-0"
+                                      onsubmit="return confirm('Bạn chắc chắn muốn xóa CV này?');">
+                                    <button type="submit" class="btn btn-link btn-sm text-danger p-0 text-decoration-none">
+                                        <i class="bi bi-trash me-1"></i>Xóa
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

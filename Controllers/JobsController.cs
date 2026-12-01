@@ -14,12 +14,18 @@ namespace JobPortal.Controllers
         private readonly JobPortalContext _db;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly FileStorageService _files;
+        private readonly CvPdfService _pdf;
 
-        public JobsController(JobPortalContext db, UserManager<ApplicationUser> userManager, FileStorageService files)
+        public JobsController(
+            JobPortalContext db,
+            UserManager<ApplicationUser> userManager,
+            FileStorageService files,
+            CvPdfService pdf)
         {
             _db = db;
             _userManager = userManager;
             _files = files;
+            _pdf = pdf;
         }
 
         // Truy vấn các tin đang mở (đã duyệt và chưa hết hạn)
@@ -145,6 +151,11 @@ namespace JobPortal.Controllers
             if (User.IsInRole("Candidate") && uid != null)
             {
                 ViewBag.Applied = await _db.Applications.AnyAsync(a => a.JobId == id && a.CandidateId == uid);
+                ViewBag.CandidateCvs = await _db.CandidateCvs
+                    .Where(c => c.CandidateId == uid)
+                    .OrderByDescending(c => c.IsDefault)
+                    .ThenByDescending(c => c.UpdatedAt)
+                    .ToListAsync();
             }
 
             ViewBag.RelatedJobs = await GetOpenJobsQuery()
@@ -182,12 +193,23 @@ namespace JobPortal.Controllers
                 return RedirectToAction("Details", new { id = id });
             }
 
+            var cvs = await _db.CandidateCvs
+                .Where(c => c.CandidateId == user.Id)
+                .OrderByDescending(c => c.IsDefault)
+                .ThenByDescending(c => c.UpdatedAt)
+                .ToListAsync();
+
+            var defaultCv = cvs.FirstOrDefault(c => c.IsDefault) ?? cvs.FirstOrDefault();
+
             var model = new ApplyViewModel
             {
                 JobId = id,
                 Job = job,
                 FullName = user.FullName,
-                Phone = user.PhoneNumber ?? string.Empty
+                Phone = user.PhoneNumber ?? string.Empty,
+                CandidateCvs = cvs,
+                CvSource = defaultCv != null ? "system" : "upload",
+                SelectedCvId = defaultCv?.Id
             };
 
             return View(model);
@@ -214,35 +236,77 @@ namespace JobPortal.Controllers
                 return RedirectToAction("Details", new { id = model.JobId });
             }
 
-            if (model.CvFile == null || model.CvFile.Length == 0)
+            bool useSystemCv = string.Equals(model.CvSource, "system", StringComparison.OrdinalIgnoreCase);
+            CandidateCv? selectedCv = null;
+
+            if (useSystemCv)
             {
-                ModelState.AddModelError("CvFile", "Vui lòng chọn file CV.");
+                if (model.SelectedCvId == null)
+                {
+                    ModelState.AddModelError("SelectedCvId", "Vui lòng chọn một CV đã tạo trên hệ thống.");
+                }
+                else
+                {
+                    selectedCv = await _db.CandidateCvs
+                        .FirstOrDefaultAsync(c => c.Id == model.SelectedCvId.Value && c.CandidateId == uid);
+                    if (selectedCv == null)
+                    {
+                        ModelState.AddModelError("SelectedCvId", "CV đã chọn không hợp lệ.");
+                    }
+                }
             }
             else
             {
-                string? err = _files.ValidateCv(model.CvFile);
-                if (err != null)
+                if (model.CvFile == null || model.CvFile.Length == 0)
                 {
-                    ModelState.AddModelError("CvFile", err);
+                    ModelState.AddModelError("CvFile", "Vui lòng chọn file CV.");
+                }
+                else
+                {
+                    string? err = _files.ValidateCv(model.CvFile);
+                    if (err != null)
+                    {
+                        ModelState.AddModelError("CvFile", err);
+                    }
                 }
             }
 
             if (!ModelState.IsValid)
             {
                 model.Job = job;
+                model.CandidateCvs = await _db.CandidateCvs
+                    .Where(c => c.CandidateId == uid)
+                    .OrderByDescending(c => c.IsDefault)
+                    .ThenByDescending(c => c.UpdatedAt)
+                    .ToListAsync();
                 return View(model);
             }
 
-            string storedName = await _files.SaveCvAsync(model.CvFile!);
+            string originalFileName;
+            string storedName;
+
+            if (useSystemCv && selectedCv != null)
+            {
+                byte[] pdfBytes = _pdf.GeneratePdf(selectedCv);
+                storedName = await _files.SaveCvBytesAsync(pdfBytes, ".pdf");
+                originalFileName = _files.SanitizePdfFileName(selectedCv.Title);
+            }
+            else
+            {
+                storedName = await _files.SaveCvAsync(model.CvFile!);
+                originalFileName = Path.GetFileName(model.CvFile!.FileName);
+            }
+
             try
             {
                 var app = new Application
                 {
                     JobId = model.JobId,
                     CandidateId = uid,
+                    CandidateCvId = useSystemCv ? selectedCv?.Id : null,
                     FullName = model.FullName.Trim(),
                     Phone = model.Phone.Trim(),
-                    OriginalFileName = Path.GetFileName(model.CvFile!.FileName),
+                    OriginalFileName = originalFileName,
                     StoredFileName = storedName,
                     Status = ApplicationStatus.Submitted,
                     AppliedAt = DateTime.Now,

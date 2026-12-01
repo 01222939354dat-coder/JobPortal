@@ -30,7 +30,10 @@ namespace JobPortal.Models
         public DateTime AppliedAt { get; set; } = DateTime.Now;
         public DateTime UpdatedAt { get; set; } = DateTime.Now;
 
+        public int? CandidateCvId { get; set; }
+
         public Job? Job { get; set; }
         public ApplicationUser? Candidate { get; set; }
+        public CandidateCv? CandidateCv { get; set; }
     }
 }

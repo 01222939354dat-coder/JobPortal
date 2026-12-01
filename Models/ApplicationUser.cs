@@ -16,5 +16,6 @@ namespace JobPortal.Models
 
         public Company? Company { get; set; }
         public ICollection<Application> Applications { get; set; } = new List<Application>();
+        public ICollection<CandidateCv> Cvs { get; set; } = new List<CandidateCv>();
     }
 }

@@ -23,8 +23,8 @@
                 <span>Cổng thông tin Tuyển dụng &amp; Việc làm | Khoa CNTT - Trường ĐH Công Nghệ Sài Gòn (STU)</span>
             </div>
             <div class="d-none d-md-flex align-items-center gap-3">
-                <span><i class="bi bi-telephone-fill me-1"></i> (028) 3850 5520</span>
-                <span><i class="bi bi-envelope-fill me-1"></i> tuyendung@stu.edu.vn</span>
+                <span><i class="bi bi-telephone-fill me-1"></i> 0337 1088 24</span>
+                <span><i class="bi bi-envelope-fill me-1"></i> DH52301331@student.stu.edu.vn</span>
             </div>
         </div>
     </div>
@@ -72,9 +72,15 @@
                         @if (User.IsInRole("Candidate"))
                         {
                             <li class="nav-item">
-                                <a class="nav-link @(currentController == "Candidate" ? "active" : "")"
+                                <a class="nav-link @(currentController == "Candidate" && currentAction == "Applications" ? "active" : "")"
                                    asp-controller="Candidate" asp-action="Applications">
                                     <i class="bi bi-file-earmark-check me-1"></i>Hồ sơ đã nộp
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @(currentController == "Candidate" && (currentAction == "Cvs" || currentAction == "CreateCv" || currentAction == "EditCv" || currentAction == "PreviewCv") ? "active" : "")"
+                                   asp-controller="Candidate" asp-action="Cvs">
+                                    <i class="bi bi-file-earmark-richtext me-1"></i>CV của tôi
                                 </a>
                             </li>
                         }
@@ -260,8 +266,8 @@
                 <div class="col-md-3">
                     <h6 class="text-white fw-bold mb-2">Hỗ trợ sinh viên &amp; DN</h6>
                     <ul class="list-unstyled small mb-0">
-                        <li class="mb-1"><i class="bi bi-envelope me-1"></i> tuyendung@stu.edu.vn</li>
-                        <li class="mb-1"><i class="bi bi-telephone me-1"></i> (028) 3850 5520</li>
+                        <li class="mb-1"><i class="bi bi-envelope me-1"></i> DH52301331@student.stu.edu.vn</li>
+                        <li class="mb-1"><i class="bi bi-telephone me-1"></i> 0337 1088 24</li>
                         <li><i class="bi bi-clock me-1"></i> Thứ 2 - Thứ 7 (08:00 - 17:00)</li>
                     </ul>
                 </div>
@@ -272,6 +278,8 @@
             </div>
         </div>
     </footer>
+
+    @await Html.PartialAsync("_AiChatWidget")
 
     <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>

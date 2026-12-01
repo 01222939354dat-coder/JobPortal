@@ -1,0 +1,230 @@
+@model JobPortal.Models.CandidateCv
+@{
+    string activeTpl = (ViewBag.ActiveTemplate as string) ?? "modern";
+    ViewData["Title"] = "Xem trước CV - " + Model.Title;
+
+    var contacts = new List<string>();
+    if (!string.IsNullOrWhiteSpace(Model.Phone)) contacts.Add("ĐT: " + Model.Phone);
+    if (!string.IsNullOrWhiteSpace(Model.Email)) contacts.Add("Email: " + Model.Email);
+    if (!string.IsNullOrWhiteSpace(Model.Address)) contacts.Add("ĐC: " + Model.Address);
+    if (Model.DateOfBirth.HasValue) contacts.Add("Ngày sinh: " + Model.DateOfBirth.Value.ToString("dd/MM/yyyy"));
+    if (!string.IsNullOrWhiteSpace(Model.PortfolioUrl)) contacts.Add(Model.PortfolioUrl);
+}
+
+@functions {
+    Microsoft.AspNetCore.Html.IHtmlContent RenderLines(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return Microsoft.AspNetCore.Html.HtmlString.Empty;
+        var sb = new System.Text.StringBuilder();
+        var lines = text.Replace("\r\n", "\n").Split('\n');
+        foreach (var raw in lines)
+        {
+            var line = raw.Trim();
+            if (string.IsNullOrEmpty(line))
+            {
+                sb.Append("<div class=\"cv-gap\"></div>");
+                continue;
+            }
+            if (line.StartsWith("- ") || line.StartsWith("• ") || line.StartsWith("* "))
+            {
+                string item = System.Net.WebUtility.HtmlEncode(line.Substring(2).Trim());
+                sb.Append($"<div class=\"cv-bullet\"><span>•</span><div>{item}</div></div>");
+            }
+            else
+            {
+                sb.Append($"<div>{System.Net.WebUtility.HtmlEncode(line)}</div>");
+            }
+        }
+        return new Microsoft.AspNetCore.Html.HtmlString(sb.ToString());
+    }
+}
+
+<div class="container py-4">
+    <!-- Thanh công cụ (ẩn khi in) -->
+    <div class="card-custom p-3 mb-4 no-print">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <h5 class="fw-bold mb-1">@Model.Title</h5>
+                <div class="small text-muted">Chọn mẫu để xem thử hoặc xuất file PDF chuyên nghiệp</div>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <div class="btn-group btn-group-sm" role="group">
+                    <a asp-action="PreviewCv" asp-route-id="@Model.Id" asp-route-tpl="modern"
+                       class="btn @(activeTpl == "modern" ? "btn-teal" : "btn-outline-teal")">Hiện đại</a>
+                    <a asp-action="PreviewCv" asp-route-id="@Model.Id" asp-route-tpl="classic"
+                       class="btn @(activeTpl == "classic" ? "btn-teal" : "btn-outline-teal")">Cổ điển</a>
+                    <a asp-action="PreviewCv" asp-route-id="@Model.Id" asp-route-tpl="minimal"
+                       class="btn @(activeTpl == "minimal" ? "btn-teal" : "btn-outline-teal")">Tối giản</a>
+                </div>
+
+                @if (!string.Equals(activeTpl, Model.Template, StringComparison.OrdinalIgnoreCase))
+                {
+                    <form asp-action="ChangeTemplate" asp-route-id="@Model.Id" method="post" class="m-0">
+                        <input type="hidden" name="template" value="@activeTpl" />
+                        <button type="submit" class="btn btn-sm btn-outline-warning text-dark">
+                            <i class="bi bi-check2 me-1"></i>Lưu mẫu này
+                        </button>
+                    </form>
+                }
+
+                <a asp-action="DownloadCvPdf" asp-route-id="@Model.Id" asp-route-tpl="@activeTpl" class="btn btn-sm btn-amber">
+                    <i class="bi bi-file-earmark-pdf-fill me-1"></i>Tải file PDF
+                </a>
+                <button type="button" onclick="window.print()" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-printer me-1"></i>In CV
+                </button>
+                <a asp-action="EditCv" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-pencil me-1"></i>Chỉnh sửa
+                </a>
+                <a asp-action="Cvs" class="btn btn-sm btn-outline-secondary">Danh sách CV</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tờ CV A4 -->
+    <div class="cv-sheet cv-tpl-@activeTpl mx-auto">
+        @if (activeTpl == "modern")
+        {
+            <div class="cv-modern-header">
+                <div class="cv-name">@Model.FullName</div>
+                @if (!string.IsNullOrWhiteSpace(Model.JobPosition))
+                {
+                    <div class="cv-pos">@Model.JobPosition</div>
+                }
+            </div>
+            <div class="cv-modern-body">
+                <div class="cv-modern-left">
+                    @if (contacts.Any())
+                    {
+                        <div class="cv-sec">
+                            <div class="cv-sec-title">THÔNG TIN LIÊN HỆ</div>
+                            <div class="cv-sec-body">
+                                @foreach (var c in contacts)
+                                {
+                                    <div>@c</div>
+                                }
+                            </div>
+                        </div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.Skills))
+                    {
+                        <div class="cv-sec">
+                            <div class="cv-sec-title">KỸ NĂNG</div>
+                            <div class="cv-sec-body">@RenderLines(Model.Skills)</div>
+                        </div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.Languages))
+                    {
+                        <div class="cv-sec">
+                            <div class="cv-sec-title">NGOẠI NGỮ</div>
+                            <div class="cv-sec-body">@RenderLines(Model.Languages)</div>
+                        </div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.Certifications))
+                    {
+                        <div class="cv-sec">
+                            <div class="cv-sec-title">CHỨNG CHỈ</div>
+                            <div class="cv-sec-body">@RenderLines(Model.Certifications)</div>
+                        </div>
+                    }
+                </div>
+                <div class="cv-modern-right">
+                    @if (!string.IsNullOrWhiteSpace(Model.Summary))
+                    {
+                        <div class="cv-sec">
+                            <div class="cv-sec-title">MỤC TIÊU NGHỀ NGHIỆP</div>
+                            <div class="cv-sec-body">@RenderLines(Model.Summary)</div>
+                        </div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.Experience))
+                    {
+                        <div class="cv-sec">
+                            <div class="cv-sec-title">KINH NGHIỆM LÀM VIỆC</div>
+                            <div class="cv-sec-body">@RenderLines(Model.Experience)</div>
+                        </div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.Projects))
+                    {
+                        <div class="cv-sec">
+                            <div class="cv-sec-title">DỰ ÁN NỔI BẬT</div>
+                            <div class="cv-sec-body">@RenderLines(Model.Projects)</div>
+                        </div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.Education))
+                    {
+                        <div class="cv-sec">
+                            <div class="cv-sec-title">HỌC VẤN</div>
+                            <div class="cv-sec-body">@RenderLines(Model.Education)</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="cv-single-header">
+                <div class="cv-name">@(activeTpl == "classic" ? Model.FullName.ToUpperInvariant() : Model.FullName)</div>
+                @if (!string.IsNullOrWhiteSpace(Model.JobPosition))
+                {
+                    <div class="cv-pos">@Model.JobPosition</div>
+                }
+                @if (contacts.Any())
+                {
+                    <div class="cv-contact-line">@string.Join("  |  ", contacts)</div>
+                }
+            </div>
+            <div class="cv-single-body">
+                @if (!string.IsNullOrWhiteSpace(Model.Summary))
+                {
+                    <div class="cv-sec">
+                        <div class="cv-sec-title">MỤC TIÊU NGHỀ NGHIỆP</div>
+                        <div class="cv-sec-body">@RenderLines(Model.Summary)</div>
+                    </div>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.Education))
+                {
+                    <div class="cv-sec">
+                        <div class="cv-sec-title">HỌC VẤN</div>
+                        <div class="cv-sec-body">@RenderLines(Model.Education)</div>
+                    </div>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.Experience))
+                {
+                    <div class="cv-sec">
+                        <div class="cv-sec-title">KINH NGHIỆM LÀM VIỆC</div>
+                        <div class="cv-sec-body">@RenderLines(Model.Experience)</div>
+                    </div>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.Projects))
+                {
+                    <div class="cv-sec">
+                        <div class="cv-sec-title">DỰ ÁN NỔI BẬT</div>
+                        <div class="cv-sec-body">@RenderLines(Model.Projects)</div>
+                    </div>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.Skills))
+                {
+                    <div class="cv-sec">
+                        <div class="cv-sec-title">KỸ NĂNG</div>
+                        <div class="cv-sec-body">@RenderLines(Model.Skills)</div>
+                    </div>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.Certifications))
+                {
+                    <div class="cv-sec">
+                        <div class="cv-sec-title">CHỨNG CHỈ &amp; GIẢI THƯỞNG</div>
+                        <div class="cv-sec-body">@RenderLines(Model.Certifications)</div>
+                    </div>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.Languages))
+                {
+                    <div class="cv-sec">
+                        <div class="cv-sec-title">NGOẠI NGỮ</div>
+                        <div class="cv-sec-body">@RenderLines(Model.Languages)</div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>

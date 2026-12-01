@@ -40,10 +40,19 @@ namespace JobPortal.ViewModels
         [Display(Name = "Số điện thoại")]
         public string Phone { get; set; } = "";
 
+        [Display(Name = "Nguồn CV ứng tuyển")]
+        public string CvSource { get; set; } = "upload"; // "system" hoặc "upload"
+
+        [Display(Name = "Chọn CV đã tạo")]
+        public int? SelectedCvId { get; set; }
+
         [Display(Name = "Tệp CV (.pdf, .doc, .docx)")]
         public IFormFile? CvFile { get; set; }
 
         [BindNever]
         public Job? Job { get; set; }
+
+        [BindNever]
+        public List<CandidateCv> CandidateCvs { get; set; } = new List<CandidateCv>();
     }
 }

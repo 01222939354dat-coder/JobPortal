@@ -14,6 +14,7 @@ namespace JobPortal.Models
         public DbSet<Location> Locations { get; set; } = null!;
         public DbSet<Job> Jobs { get; set; } = null!;
         public DbSet<Application> Applications { get; set; } = null!;
+        public DbSet<CandidateCv> CandidateCvs { get; set; } = null!;
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
@@ -86,6 +87,22 @@ namespace JobPortal.Models
 
                 e.HasOne(x => x.Candidate)
                  .WithMany(u => u.Applications)
+                 .HasForeignKey(x => x.CandidateId)
+                 .OnDelete(DeleteBehavior.Restrict);
+
+                e.HasOne(x => x.CandidateCv)
+                 .WithMany()
+                 .HasForeignKey(x => x.CandidateCvId)
+                 .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            b.Entity<CandidateCv>(e =>
+            {
+                e.ToTable("CandidateCvs");
+                e.HasIndex(x => x.CandidateId);
+
+                e.HasOne(x => x.Candidate)
+                 .WithMany(u => u.Cvs)
                  .HasForeignKey(x => x.CandidateId)
                  .OnDelete(DeleteBehavior.Restrict);
             });

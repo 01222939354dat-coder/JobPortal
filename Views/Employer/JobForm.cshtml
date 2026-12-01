@@ -70,6 +70,22 @@
                     </div>
 
                     <div class="col-12">
+                        <div class="ai-panel">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                <span class="fw-bold small" style="color: #0e6b5e;">
+                                    <i class="bi bi-stars text-warning me-1"></i>Trợ lý Gemini AI soạn Mô tả &amp; Yêu cầu công việc (JD)
+                                </span>
+                                <button type="button" id="btnAiGenJd" class="btn btn-sm btn-teal">
+                                    <i class="bi bi-magic me-1"></i>AI tạo JD tự động
+                                </button>
+                            </div>
+                            <input type="text" id="aiJdNotes" class="form-control form-control-sm"
+                                   placeholder="Ghi chú thêm cho AI (VD: cần 1 năm C#, làm việc hybrid, thưởng tháng 13...)" />
+                            <div id="aiJdStatus" class="small mt-1"></div>
+                        </div>
+                    </div>
+
+                    <div class="col-12">
                         <label asp-for="Description" class="form-label"></label>
                         <textarea asp-for="Description" class="form-control" rows="5"></textarea>
                         <span asp-validation-for="Description" class="text-danger"></span>
@@ -94,4 +110,65 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const btn = document.getElementById('btnAiGenJd');
+            if (!btn) return;
+            const status = document.getElementById('aiJdStatus');
+
+            btn.addEventListener('click', async function () {
+                const title = (document.getElementById('Title')?.value || '').trim();
+                if (!title) {
+                    status.className = 'small mt-1 text-danger';
+                    status.textContent = 'Vui lòng nhập Tiêu đề công việc trước.';
+                    return;
+                }
+
+                const catSel = document.getElementById('CategoryId');
+                const locSel = document.getElementById('LocationId');
+                const sMin = document.getElementById('SalaryMin')?.value;
+                const sMax = document.getElementById('SalaryMax')?.value;
+                const salaryText = (sMin || sMax) ? `${sMin || '...'} - ${sMax || '...'} VNĐ` : 'Thỏa thuận';
+                const token = document.querySelector('form input[name="__RequestVerificationToken"]')?.value || '';
+
+                btn.disabled = true;
+                status.className = 'small mt-1 text-teal fw-semibold';
+                status.textContent = 'Gemini AI đang soạn mô tả & yêu cầu công việc...';
+
+                try {
+                    const res = await fetch('/Ai/GenerateJd', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token },
+                        body: JSON.stringify({
+                            title: title,
+                            categoryName: catSel?.options[catSel.selectedIndex]?.text || '',
+                            locationName: locSel?.options[locSel.selectedIndex]?.text || '',
+                            salaryText: salaryText,
+                            notes: (document.getElementById('aiJdNotes')?.value || '').trim()
+                        })
+                    });
+                    const json = await res.json();
+                    if (!json.success) {
+                        status.className = 'small mt-1 text-danger';
+                        status.textContent = json.error || 'Không thể tạo JD.';
+                        return;
+                    }
+
+                    if (json.data?.description) {
+                        document.getElementById('Description').value = json.data.description.trim();
+                    }
+                    if (json.data?.requirements) {
+                        document.getElementById('Requirements').value = json.data.requirements.trim();
+                    }
+                    status.className = 'small mt-1 text-success fw-semibold';
+                    status.textContent = 'Đã tạo xong JD! Bạn có thể chỉnh sửa lại trước khi gửi duyệt.';
+                } catch {
+                    status.className = 'small mt-1 text-danger';
+                    status.textContent = 'Lỗi kết nối khi gọi AI.';
+                } finally {
+                    btn.disabled = false;
+                }
+            });
+        })();
+    </script>
 }

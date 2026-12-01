@@ -20,14 +20,35 @@ namespace JobPortal.Data
             var userManager = sp.GetRequiredService<UserManager<ApplicationUser>>();
             var config = sp.GetRequiredService<IConfiguration>();
 
-            // Nếu CSDL chưa có bảng AspNetRoles thì chạy Migrate để tạo bảng
+            // Nếu CSDL chưa có bảng AspNetRoles thì chạy Migrate để tạo bảng.
+            // Nếu đang dùng EF Migrations thì chạy MigrateAsync() để tự cập nhật schema mới;
+            // nếu DB tạo từ script SQL thủ công (chưa có __EFMigrationsHistory) thì chạy SQL idempotent.
+            bool hasRoles = false;
             try
             {
                 await db.Roles.AnyAsync();
+                hasRoles = true;
             }
             catch
             {
                 await db.Database.MigrateAsync();
+            }
+
+            if (hasRoles)
+            {
+                var pending = (await db.Database.GetPendingMigrationsAsync()).ToList();
+                if (pending.Count > 0)
+                {
+                    // Chỉ chạy MigrateAsync khi migration khởi tạo (UpdateJobPortal) đã được áp trước đó
+                    if (!pending.Any(m => m.Contains("UpdateJobPortal", StringComparison.OrdinalIgnoreCase)))
+                    {
+                        await db.Database.MigrateAsync();
+                    }
+                    else
+                    {
+                        await EnsureCandidateCvSchemaSqlAsync(db);
+                    }
+                }
             }
 
             // 1. Tạo 3 vai trò mặc định nếu chưa có
@@ -445,6 +466,78 @@ namespace JobPortal.Data
             {
                 db.SaveChanges();
             }
+
+            // 6. Tạo 1 CV mẫu chuyên nghiệp cho ứng viên demo nếu chưa có CV nào
+            var demoCand = await userManager.FindByEmailAsync("an.nguyen@demo.vn");
+            if (demoCand != null && !await db.CandidateCvs.AnyAsync(c => c.CandidateId == demoCand.Id))
+            {
+                db.CandidateCvs.Add(new CandidateCv
+                {
+                    CandidateId = demoCand.Id,
+                    Title = "CV Lập trình viên ASP.NET Core",
+                    Template = "modern",
+                    FullName = demoCand.FullName,
+                    JobPosition = "Lập trình viên Backend .NET / ASP.NET Core",
+                    Email = demoCand.Email,
+                    Phone = demoCand.PhoneNumber ?? "0901234567",
+                    Address = "Quận 8, TP. Hồ Chí Minh",
+                    DateOfBirth = new DateTime(2004, 5, 18),
+                    PortfolioUrl = "https://github.com/nguyenvanan-dev",
+                    Summary = "Sinh viên năm 4 chuyên ngành Công nghệ Thông tin (ĐH Công Nghệ Sài Gòn) với nền tảng vững về C#, ASP.NET Core MVC, Entity Framework Core và SQL Server. Mong muốn tham gia đội ngũ phát triển phần mềm để đóng góp vào các sản phẩm web hiệu năng cao và tiếp tục nâng cao kỹ năng kiến trúc hệ thống.",
+                    Skills = "- Ngôn ngữ: C#, SQL, JavaScript, HTML5, CSS3\n- Framework & Thư viện: ASP.NET Core 8 MVC, Entity Framework Core, Bootstrap 5, jQuery\n- Cơ sở dữ liệu: Microsoft SQL Server (thiết kế CSDL, T-SQL, tối ưu truy vấn)\n- Công cụ: Git, GitHub, Visual Studio 2022, Postman",
+                    Education = "Đại học Công Nghệ Sài Gòn (STU) | 2022 - 2026\n- Chuyên ngành: Công nghệ Thông tin\n- GPA: 3.45 / 4.0",
+                    Experience = "Thực tập sinh .NET Developer - Công ty Giải pháp Phần mềm ABC (06/2025 - 09/2025)\n- Tham gia phát triển module quản lý đơn hàng và báo cáo thống kê bằng ASP.NET Core MVC.\n- Phối hợp tối ưu câu truy vấn LINQ/SQL giúp giảm 30% thời gian tải danh sách.\n- Viết tài liệu kiểm thử chức năng và sửa lỗi theo phản hồi của QA.",
+                    Projects = "Cổng thông tin Tuyển dụng & Việc làm JobPortal STU (Đồ án chuyên ngành)\n- Vai trò: Lập trình Full-stack (.NET 8, EF Core, SQL Server, ASP.NET Identity).\n- Chức năng: Phân quyền 3 vai trò, duyệt tin tuyển dụng, nộp và theo dõi CV, tìm kiếm & lọc đa điều kiện.",
+                    Certifications = "- Chứng chỉ TOEIC 650 (2025)\n- Hoàn thành khóa học ASP.NET Core Web Development",
+                    Languages = "Tiếng Việt (Bản ngữ), Tiếng Anh (Đọc hiểu tài liệu chuyên ngành, giao tiếp khá)",
+                    IsDefault = true,
+                    CreatedAt = DateTime.Now.AddDays(-2),
+                    UpdatedAt = DateTime.Now.AddDays(-2)
+                });
+                await db.SaveChangesAsync();
+            }
+        }
+
+        private static async Task EnsureCandidateCvSchemaSqlAsync(JobPortalContext db)
+        {
+            const string sql = @"
+IF OBJECT_ID(N'dbo.CandidateCvs') IS NULL
+BEGIN
+    CREATE TABLE dbo.CandidateCvs (
+        Id             INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_CandidateCvs PRIMARY KEY,
+        CandidateId    NVARCHAR(450)  NOT NULL,
+        Title          NVARCHAR(150)  NOT NULL,
+        Template       NVARCHAR(30)   NOT NULL CONSTRAINT DF_CandidateCvs_Template DEFAULT N'modern',
+        FullName       NVARCHAR(100)  NOT NULL,
+        JobPosition    NVARCHAR(120)  NULL,
+        Email          NVARCHAR(150)  NULL,
+        Phone          NVARCHAR(20)   NULL,
+        Address        NVARCHAR(250)  NULL,
+        DateOfBirth    DATETIME2      NULL,
+        PortfolioUrl   NVARCHAR(250)  NULL,
+        Summary        NVARCHAR(2000) NULL,
+        Skills         NVARCHAR(2000) NULL,
+        Education      NVARCHAR(3000) NULL,
+        Experience     NVARCHAR(4000) NULL,
+        Projects       NVARCHAR(4000) NULL,
+        Certifications NVARCHAR(2000) NULL,
+        Languages      NVARCHAR(500)  NULL,
+        IsDefault      BIT            NOT NULL CONSTRAINT DF_CandidateCvs_IsDefault DEFAULT 0,
+        CreatedAt      DATETIME2      NOT NULL CONSTRAINT DF_CandidateCvs_CreatedAt DEFAULT GETDATE(),
+        UpdatedAt      DATETIME2      NOT NULL CONSTRAINT DF_CandidateCvs_UpdatedAt DEFAULT GETDATE(),
+        CONSTRAINT FK_CandidateCvs_Users FOREIGN KEY (CandidateId) REFERENCES dbo.AspNetUsers(Id) ON DELETE NO ACTION
+    );
+END
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_CandidateCvs_CandidateId' AND object_id = OBJECT_ID(N'dbo.CandidateCvs'))
+    CREATE INDEX IX_CandidateCvs_CandidateId ON dbo.CandidateCvs(CandidateId);
+IF COL_LENGTH(N'dbo.Applications', N'CandidateCvId') IS NULL
+    ALTER TABLE dbo.Applications ADD CandidateCvId INT NULL;
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Applications_CandidateCvId' AND object_id = OBJECT_ID(N'dbo.Applications'))
+    CREATE INDEX IX_Applications_CandidateCvId ON dbo.Applications(CandidateCvId);
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_Applications_CandidateCvs')
+    ALTER TABLE dbo.Applications ADD CONSTRAINT FK_Applications_CandidateCvs FOREIGN KEY (CandidateCvId) REFERENCES dbo.CandidateCvs(Id) ON DELETE SET NULL;
+";
+            await db.Database.ExecuteSqlRawAsync(sql);
         }
 
         private static async Task<ApplicationUser> CreateDemoUserAsync(

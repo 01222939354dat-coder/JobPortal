@@ -1,0 +1,349 @@
+@model JobPortal.ViewModels.CvFormViewModel
+@{
+    bool isNew = Model.Id == 0;
+    ViewData["Title"] = isNew ? "Tạo CV mới" : "Chỉnh sửa CV";
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div class="page-title mb-0">
+            <h3 class="mb-0">@ViewData["Title"]</h3>
+            <div class="small text-muted">Nhập thông tin hoặc dùng Gemini AI gợi ý nội dung, xem trước trực tiếp ở cột bên phải</div>
+        </div>
+        <div class="d-flex gap-2">
+            @if (!isNew)
+            {
+                <a asp-action="PreviewCv" asp-route-id="@Model.Id" class="btn btn-outline-teal btn-sm">
+                    <i class="bi bi-eye me-1"></i>Xem trang in / PDF
+                </a>
+            }
+            <a asp-action="Cvs" class="btn btn-outline-secondary btn-sm">Quay lại danh sách CV</a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <!-- Khung Trợ lý AI viết CV -->
+            <div class="ai-panel mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div class="fw-bold" style="color: #0e6b5e;">
+                        <i class="bi bi-stars text-warning me-1"></i>Trợ lý Gemini AI viết CV
+                    </div>
+                    <span class="badge bg-warning text-dark">AI Hỗ trợ</span>
+                </div>
+                <p class="small text-muted mb-2">
+                    Nhập nhanh kinh nghiệm, kỹ năng hoặc chuyên ngành của bạn (AI sẽ giữ trung thực thông tin bạn cung cấp và trình bày chuẩn HR).
+                </p>
+                <textarea id="aiBackgroundNotes" class="form-control form-control-sm mb-2" rows="2"
+                          placeholder="VD: Sinh viên năm 4 CNTT STU, biết C#, ASP.NET Core, SQL Server, đã làm đồ án web tuyển dụng JobPortal, TOEIC 650..."></textarea>
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                    <button type="button" id="btnAiDraftFull" class="btn btn-sm btn-teal">
+                        <i class="bi bi-magic me-1"></i>AI tạo nháp toàn bộ CV
+                    </button>
+                    <button type="button" id="btnAiImprove" class="btn btn-sm btn-outline-teal">
+                        <i class="bi bi-arrow-repeat me-1"></i>AI viết lại chuyên nghiệp hơn
+                    </button>
+                    <span id="aiCvStatus" class="small text-muted"></span>
+                </div>
+            </div>
+
+            <div class="card-custom">
+                <div class="card-custom-header">
+                    <i class="bi bi-pencil-square me-2"></i>Thông tin CV
+                </div>
+                <div class="p-4">
+                    <form id="cvForm" asp-action="@(isNew ? "CreateCv" : "EditCv")"
+                          asp-route-id="@(isNew ? (int?)null : Model.Id)" method="post">
+                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                        <div class="row g-3">
+                            <div class="col-md-7">
+                                <label asp-for="Title" class="form-label fw-semibold"></label>
+                                <input asp-for="Title" class="form-control" placeholder="VD: CV Lập trình viên .NET" />
+                                <span asp-validation-for="Title" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-5">
+                                <label asp-for="Template" class="form-label fw-semibold"></label>
+                                <select asp-for="Template" class="form-select" id="TemplateSelect">
+                                    <option value="modern">Hiện đại (2 cột Teal)</option>
+                                    <option value="classic">Cổ điển (1 cột Trang trọng)</option>
+                                    <option value="minimal">Tối giản (1 cột Tinh gọn)</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="FullName" class="form-label fw-semibold"></label>
+                                <input asp-for="FullName" class="form-control live-input" />
+                                <span asp-validation-for="FullName" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="JobPosition" class="form-label fw-semibold"></label>
+                                <input asp-for="JobPosition" class="form-control live-input" placeholder="VD: Lập trình viên ASP.NET Core" />
+                                <span asp-validation-for="JobPosition" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="Email" class="form-label fw-semibold"></label>
+                                <input asp-for="Email" class="form-control live-input" />
+                                <span asp-validation-for="Email" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Phone" class="form-label fw-semibold"></label>
+                                <input asp-for="Phone" class="form-control live-input" />
+                                <span asp-validation-for="Phone" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="Address" class="form-label fw-semibold"></label>
+                                <input asp-for="Address" class="form-control live-input" placeholder="VD: Quận 8, TP. Hồ Chí Minh" />
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="DateOfBirth" class="form-label fw-semibold"></label>
+                                <input asp-for="DateOfBirth" type="date" class="form-control live-input" />
+                            </div>
+
+                            <div class="col-12">
+                                <label asp-for="PortfolioUrl" class="form-label fw-semibold"></label>
+                                <input asp-for="PortfolioUrl" class="form-control live-input" placeholder="https://github.com/..." />
+                            </div>
+
+                            <div class="col-12">
+                                <label asp-for="Summary" class="form-label fw-semibold"></label>
+                                <textarea asp-for="Summary" class="form-control live-input" rows="3"
+                                          placeholder="Giới thiệu ngắn gọn về bản thân và định hướng nghề nghiệp..."></textarea>
+                            </div>
+
+                            <div class="col-12">
+                                <label asp-for="Skills" class="form-label fw-semibold"></label>
+                                <textarea asp-for="Skills" class="form-control live-input" rows="4"
+                                          placeholder="- Ngôn ngữ: C#, SQL, JavaScript&#10;- Framework: ASP.NET Core MVC, EF Core"></textarea>
+                            </div>
+
+                            <div class="col-12">
+                                <label asp-for="Experience" class="form-label fw-semibold"></label>
+                                <textarea asp-for="Experience" class="form-control live-input" rows="5"
+                                          placeholder="Tên vị trí - Công ty (Thời gian)&#10;- Mô tả công việc & kết quả đạt được..."></textarea>
+                            </div>
+
+                            <div class="col-12">
+                                <label asp-for="Projects" class="form-label fw-semibold"></label>
+                                <textarea asp-for="Projects" class="form-control live-input" rows="4"
+                                          placeholder="Tên dự án - Vai trò & công nghệ sử dụng&#10;- Các tính năng chính..."></textarea>
+                            </div>
+
+                            <div class="col-12">
+                                <label asp-for="Education" class="form-label fw-semibold"></label>
+                                <textarea asp-for="Education" class="form-control live-input" rows="3"
+                                          placeholder="Trường Đại học Công Nghệ Sài Gòn (2022 - 2026)&#10;- Chuyên ngành: Công nghệ Thông tin"></textarea>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="Certifications" class="form-label fw-semibold"></label>
+                                <textarea asp-for="Certifications" class="form-control live-input" rows="3"
+                                          placeholder="- Chứng chỉ TOEIC / Tin học..."></textarea>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="Languages" class="form-label fw-semibold"></label>
+                                <textarea asp-for="Languages" class="form-control live-input" rows="3"
+                                          placeholder="Tiếng Việt (Bản ngữ), Tiếng Anh (Giao tiếp khá)"></textarea>
+                            </div>
+
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input asp-for="IsDefault" class="form-check-input" />
+                                    <label asp-for="IsDefault" class="form-check-label fw-semibold"></label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 d-flex gap-2">
+                            <button type="submit" class="btn btn-amber">
+                                <i class="bi bi-save2 me-1"></i>Lưu &amp; Xem trước CV
+                            </button>
+                            <a asp-action="Cvs" class="btn btn-outline-secondary">Hủy</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cột phải: Xem trước trực tiếp -->
+        <div class="col-lg-5">
+            <div class="sticky-top" style="top: 84px;">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-bold small text-uppercase text-muted">
+                        <i class="bi bi-eye me-1"></i>Xem trước trực tiếp
+                    </span>
+                    <span class="badge bg-light text-dark border" id="previewTplBadge">Hiện đại</span>
+                </div>
+                <div id="liveCvPreview" class="cv-sheet cv-sheet-mini cv-tpl-modern"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const val = id => (document.getElementById(id)?.value || '').trim();
+            const esc = s => (s || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+
+            const formatLines = text => {
+                if (!text) return '';
+                return text.split(/\r?\n/).map(line => {
+                    const t = line.trim();
+                    if (!t) return '<div class="cv-gap"></div>';
+                    if (t.startsWith('- ') || t.startsWith('• ') || t.startsWith('* ')) {
+                        return `<div class="cv-bullet"><span>•</span><div>${esc(t.slice(2).trim())}</div></div>`;
+                    }
+                    return `<div>${esc(t)}</div>`;
+                }).join('');
+            };
+
+            const sectionHtml = (title, content) => {
+                if (!content) return '';
+                return `<div class="cv-sec"><div class="cv-sec-title">${esc(title)}</div><div class="cv-sec-body">${formatLines(content)}</div></div>`;
+            };
+
+            function renderPreview() {
+                const tpl = val('TemplateSelect') || 'modern';
+                const badge = document.getElementById('previewTplBadge');
+                badge.textContent = tpl === 'classic' ? 'Cổ điển' : (tpl === 'minimal' ? 'Tối giản' : 'Hiện đại');
+
+                const preview = document.getElementById('liveCvPreview');
+                preview.className = `cv-sheet cv-sheet-mini cv-tpl-${tpl}`;
+
+                const fullName = val('FullName') || 'HỌ VÀ TÊN ỨNG VIÊN';
+                const pos = val('JobPosition');
+                const contacts = [
+                    val('Phone') ? 'ĐT: ' + val('Phone') : '',
+                    val('Email') ? 'Email: ' + val('Email') : '',
+                    val('Address') ? 'ĐC: ' + val('Address') : '',
+                    val('DateOfBirth') ? 'Ngày sinh: ' + val('DateOfBirth').split('-').reverse().join('/') : '',
+                    val('PortfolioUrl')
+                ].filter(Boolean);
+
+                if (tpl === 'modern') {
+                    const contactHtml = contacts.length
+                        ? `<div class="cv-sec"><div class="cv-sec-title">THÔNG TIN LIÊN HỆ</div><div class="cv-sec-body">${contacts.map(c => `<div>${esc(c)}</div>`).join('')}</div></div>`
+                        : '';
+                    preview.innerHTML = `
+                        <div class="cv-modern-header">
+                            <div class="cv-name">${esc(fullName)}</div>
+                            ${pos ? `<div class="cv-pos">${esc(pos)}</div>` : ''}
+                        </div>
+                        <div class="cv-modern-body">
+                            <div class="cv-modern-left">
+                                ${contactHtml}
+                                ${sectionHtml('KỸ NĂNG', val('Skills'))}
+                                ${sectionHtml('NGOẠI NGỮ', val('Languages'))}
+                                ${sectionHtml('CHỨNG CHỈ', val('Certifications'))}
+                            </div>
+                            <div class="cv-modern-right">
+                                ${sectionHtml('MỤC TIÊU NGHỀ NGHIỆP', val('Summary'))}
+                                ${sectionHtml('KINH NGHIỆM LÀM VIỆC', val('Experience'))}
+                                ${sectionHtml('DỰ ÁN NỔI BẬT', val('Projects'))}
+                                ${sectionHtml('HỌC VẤN', val('Education'))}
+                            </div>
+                        </div>`;
+                } else {
+                    const contactLine = contacts.map(esc).join(' &nbsp;|&nbsp; ');
+                    preview.innerHTML = `
+                        <div class="cv-single-header">
+                            <div class="cv-name">${esc(tpl === 'classic' ? fullName.toUpperCase() : fullName)}</div>
+                            ${pos ? `<div class="cv-pos">${esc(pos)}</div>` : ''}
+                            ${contactLine ? `<div class="cv-contact-line">${contactLine}</div>` : ''}
+                        </div>
+                        <div class="cv-single-body">
+                            ${sectionHtml('MỤC TIÊU NGHỀ NGHIỆP', val('Summary'))}
+                            ${sectionHtml('KINH NGHIỆM LÀM VIỆC', val('Experience'))}
+                            ${sectionHtml('DỰ ÁN NỔI BẬT', val('Projects'))}
+                            ${sectionHtml('HỌC VẤN', val('Education'))}
+                            ${sectionHtml('KỸ NĂNG', val('Skills'))}
+                            ${sectionHtml('CHỨNG CHỈ & GIẢI THƯỞNG', val('Certifications'))}
+                            ${sectionHtml('NGOẠI NGỮ', val('Languages'))}
+                        </div>`;
+                }
+            }
+
+            document.querySelectorAll('.live-input, #TemplateSelect').forEach(el => {
+                el.addEventListener('input', renderPreview);
+                el.addEventListener('change', renderPreview);
+            });
+            renderPreview();
+
+            async function callAiCv(mode) {
+                const statusEl = document.getElementById('aiCvStatus');
+                const btn1 = document.getElementById('btnAiDraftFull');
+                const btn2 = document.getElementById('btnAiImprove');
+                const token = document.querySelector('#cvForm input[name="__RequestVerificationToken"]')?.value || '';
+
+                btn1.disabled = true;
+                btn2.disabled = true;
+                statusEl.className = 'small text-teal fw-semibold';
+                statusEl.textContent = 'Gemini AI đang soạn nội dung CV...';
+
+                try {
+                    const res = await fetch('/Ai/CvAssist', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'RequestVerificationToken': token
+                        },
+                        body: JSON.stringify({
+                            mode: mode,
+                            jobPosition: val('JobPosition'),
+                            backgroundNotes: val('aiBackgroundNotes'),
+                            summary: val('Summary'),
+                            skills: val('Skills'),
+                            education: val('Education'),
+                            experience: val('Experience'),
+                            projects: val('Projects'),
+                            certifications: val('Certifications'),
+                            languages: val('Languages')
+                        })
+                    });
+
+                    const json = await res.json();
+                    if (!json.success) {
+                        statusEl.className = 'small text-danger';
+                        statusEl.textContent = json.error || 'Không thể gọi AI.';
+                        return;
+                    }
+
+                    const d = json.data || {};
+                    const setIfValue = (id, text) => {
+                        if (text && text.trim()) {
+                            document.getElementById(id).value = text.trim();
+                        }
+                    };
+                    setIfValue('Summary', d.summary);
+                    setIfValue('Skills', d.skills);
+                    setIfValue('Education', d.education);
+                    setIfValue('Experience', d.experience);
+                    setIfValue('Projects', d.projects);
+                    setIfValue('Certifications', d.certifications);
+                    setIfValue('Languages', d.languages);
+
+                    renderPreview();
+                    statusEl.className = 'small text-success fw-semibold';
+                    statusEl.textContent = 'Đã điền nội dung gợi ý từ AI! Hãy kiểm tra và chỉnh sửa cho đúng thực tế.';
+                } catch (e) {
+                    statusEl.className = 'small text-danger';
+                    statusEl.textContent = 'Lỗi kết nối khi gọi AI.';
+                } finally {
+                    btn1.disabled = false;
+                    btn2.disabled = false;
+                }
+            }
+
+            document.getElementById('btnAiDraftFull').addEventListener('click', () => callAiCv('full'));
+            document.getElementById('btnAiImprove').addEventListener('click', () => callAiCv('improve'));
+        })();
+    </script>
+}

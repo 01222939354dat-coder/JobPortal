@@ -70,6 +70,34 @@ namespace JobPortal.Services
             return fileName;
         }
 
+        // Lưu CV từ mảng byte (ví dụ PDF xuất từ hệ thống tạo CV) vào App_Data/cv
+        public async Task<string> SaveCvBytesAsync(byte[] content, string extension = ".pdf")
+        {
+            string ext = extension.StartsWith(".") ? extension.ToLower() : "." + extension.ToLower();
+            string fileName = Guid.NewGuid().ToString("N") + ext;
+            string folder = Path.Combine(_env.ContentRootPath, "App_Data", "cv");
+            Directory.CreateDirectory(folder);
+
+            string fullPath = Path.Combine(folder, fileName);
+            await File.WriteAllBytesAsync(fullPath, content);
+            return fileName;
+        }
+
+        public string SanitizePdfFileName(string? title)
+        {
+            string raw = string.IsNullOrWhiteSpace(title) ? "CV_Ung_Vien" : title.Trim();
+            foreach (char c in Path.GetInvalidFileNameChars())
+            {
+                raw = raw.Replace(c, '_');
+            }
+            raw = raw.Replace(' ', '_');
+            if (raw.Length > 80)
+            {
+                raw = raw.Substring(0, 80);
+            }
+            return raw.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) ? raw : raw + ".pdf";
+        }
+
         public string CvPath(string storedName)
         {
             return Path.Combine(_env.ContentRootPath, "App_Data", "cv", storedName);

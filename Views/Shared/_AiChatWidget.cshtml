@@ -1,0 +1,158 @@
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    var tokens = Antiforgery.GetAndStoreTokens(Context);
+}
+
+<div id="aiChatRoot" class="ai-chat-root no-print" data-token="@tokens.RequestToken">
+    <button type="button" id="aiChatToggle" class="ai-chat-fab" title="Trợ lý AI JobPortal STU">
+        <i class="bi bi-robot me-1"></i>
+        <span class="d-none d-sm-inline">Trợ lý AI</span>
+    </button>
+
+    <div id="aiChatBox" class="ai-chat-box d-none shadow-lg">
+        <div class="ai-chat-header">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-stars text-warning"></i>
+                <div>
+                    <div class="fw-bold small lh-sm">Trợ lý Việc làm AI</div>
+                    <div class="text-white-50" style="font-size: 11px;">Tư vấn CV, tìm việc &amp; phỏng vấn</div>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" id="aiChatClear" class="btn btn-sm text-white-50 p-0" title="Xóa lịch sử chat">
+                    <i class="bi bi-trash3"></i>
+                </button>
+                <button type="button" id="aiChatClose" class="btn-close btn-close-white btn-sm" aria-label="Đóng"></button>
+            </div>
+        </div>
+
+        <div id="aiChatMessages" class="ai-chat-messages">
+            <div class="ai-msg ai-msg-bot">
+                Xin chào! Mình là trợ lý AI của <strong>JobPortal STU</strong>. Bạn cần tìm việc phù hợp, gợi ý viết CV hay chuẩn bị phỏng vấn?
+            </div>
+        </div>
+
+        <div class="ai-chat-quick px-2 py-1 border-top bg-light d-flex flex-wrap gap-1">
+            <button type="button" class="btn btn-outline-teal btn-xs ai-quick-q">Việc làm IT mới nhất?</button>
+            <button type="button" class="btn btn-outline-teal btn-xs ai-quick-q">Mẹo viết CV thực tập?</button>
+            <button type="button" class="btn btn-outline-teal btn-xs ai-quick-q">Câu hỏi phỏng vấn .NET?</button>
+        </div>
+
+        <form id="aiChatForm" class="ai-chat-input border-top p-2 d-flex gap-2 bg-white">
+            <input type="text" id="aiChatText" class="form-control form-control-sm"
+                   placeholder="Nhập câu hỏi của bạn..." maxlength="1000" autocomplete="off" />
+            <button type="submit" id="aiChatSend" class="btn btn-sm btn-teal px-3">
+                <i class="bi bi-send-fill"></i>
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+    (function () {
+        const root = document.getElementById('aiChatRoot');
+        if (!root) return;
+        const box = document.getElementById('aiChatBox');
+        const toggle = document.getElementById('aiChatToggle');
+        const closeBtn = document.getElementById('aiChatClose');
+        const clearBtn = document.getElementById('aiChatClear');
+        const msgList = document.getElementById('aiChatMessages');
+        const form = document.getElementById('aiChatForm');
+        const input = document.getElementById('aiChatText');
+        const sendBtn = document.getElementById('aiChatSend');
+        const token = root.dataset.token || '';
+        const STORAGE_KEY = 'jobportal_ai_chat_v1';
+
+        let history = [];
+        try {
+            const saved = sessionStorage.getItem(STORAGE_KEY);
+            if (saved) history = JSON.parse(saved);
+        } catch { history = []; }
+
+        const esc = s => (s || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+
+        function formatBotHtml(text) {
+            let safe = esc(text).replace(/\n/g, '<br/>');
+            safe = safe.replace(/(\/Jobs\/Details\/\d+)/g, '<a href="$1" class="fw-semibold text-decoration-underline">$1</a>');
+            return safe;
+        }
+
+        function appendMsg(role, text, save) {
+            const div = document.createElement('div');
+            div.className = 'ai-msg ' + (role === 'user' ? 'ai-msg-user' : 'ai-msg-bot');
+            div.innerHTML = role === 'user' ? esc(text) : formatBotHtml(text);
+            msgList.appendChild(div);
+            msgList.scrollTop = msgList.scrollHeight;
+
+            if (save) {
+                history.push({ role, text });
+                if (history.length > 12) history = history.slice(-12);
+                try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(history)); } catch { }
+            }
+        }
+
+        if (history.length > 0) {
+            history.forEach(h => appendMsg(h.role, h.text, false));
+        }
+
+        toggle.addEventListener('click', () => {
+            box.classList.toggle('d-none');
+            if (!box.classList.contains('d-none')) input.focus();
+        });
+        closeBtn.addEventListener('click', () => box.classList.add('d-none'));
+
+        clearBtn.addEventListener('click', () => {
+            history = [];
+            try { sessionStorage.removeItem(STORAGE_KEY); } catch { }
+            msgList.innerHTML = '<div class="ai-msg ai-msg-bot">Đã xóa lịch sử trò chuyện. Mình có thể giúp gì tiếp cho bạn?</div>';
+        });
+
+        async function sendMessage(text) {
+            const q = (text || '').trim();
+            if (!q) return;
+
+            appendMsg('user', q, true);
+            input.value = '';
+            sendBtn.disabled = true;
+
+            const typing = document.createElement('div');
+            typing.className = 'ai-msg ai-msg-bot text-muted fst-italic';
+            typing.textContent = 'Đang suy nghĩ...';
+            msgList.appendChild(typing);
+            msgList.scrollTop = msgList.scrollHeight;
+
+            try {
+                const res = await fetch('/Ai/Chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token },
+                    body: JSON.stringify({ message: q, history: history.slice(-7, -1) })
+                });
+                const json = await res.json();
+                typing.remove();
+                if (!json.success) {
+                    appendMsg('assistant', '⚠ ' + (json.error || 'Không thể trả lời lúc này.'), false);
+                } else {
+                    appendMsg('assistant', json.reply, true);
+                }
+            } catch {
+                typing.remove();
+                appendMsg('assistant', '⚠ Lỗi kết nối tới máy chủ.', false);
+            } finally {
+                sendBtn.disabled = false;
+                input.focus();
+            }
+        }
+
+        form.addEventListener('submit', e => {
+            e.preventDefault();
+            sendMessage(input.value);
+        });
+
+        document.querySelectorAll('.ai-quick-q').forEach(btn => {
+            btn.addEventListener('click', () => sendMessage(btn.textContent));
+        });
+    })();
+</script>
