@@ -66,6 +66,11 @@ namespace JobPortal.Controllers
             return View();
         }
 
+        public IActionResult Help()
+        {
+            return View();
+        }
+
         // Trang thông báo lỗi HTTP (403, 404, 500)
         [Route("Home/Status/{code?}")]
         public IActionResult Status(int code = 500)

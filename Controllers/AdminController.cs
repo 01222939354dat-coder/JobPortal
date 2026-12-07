@@ -153,7 +153,7 @@ namespace JobPortal.Controllers
             job.UpdatedAt = DateTime.Now;
             await _db.SaveChangesAsync();
 
-            TempData["Success"] = "Đã xóa mềm tin tuyển dụng \"" + job.Title + "\".";
+            TempData["Success"] = "Đã xóa tin tuyển dụng \"" + job.Title + "\".";
             return RedirectToAction("Pending");
         }
 

@@ -31,10 +31,22 @@
                         {
                             string roleText = roles.ContainsKey(u.Id) ? roles[u.Id] : "";
                             bool isAdmin = roleText.Contains("Admin");
+                            string roleLabel = "Ứng viên";
+                            string roleBadgeClass = "bg-primary";
+                            if (isAdmin)
+                            {
+                                roleLabel = "Quản trị viên";
+                                roleBadgeClass = "bg-danger";
+                            }
+                            else if (roleText.Contains("Employer"))
+                            {
+                                roleLabel = "Nhà tuyển dụng";
+                                roleBadgeClass = "bg-warning text-dark";
+                            }
                             <tr>
                                 <td class="fw-semibold">@u.FullName</td>
                                 <td>@u.Email</td>
-                                <td>@roleText</td>
+                                <td><span class="badge @roleBadgeClass">@roleLabel</span></td>
                                 <td class="small">@u.CreatedAt.ToString("dd/MM/yyyy")</td>
                                 <td>
                                     @if (u.IsActive)

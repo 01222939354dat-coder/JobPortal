@@ -31,29 +31,29 @@
                 </div>
             }
 
-            <form asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@(isNew ? (int?)null : Model.Id)" method="post">
+            <form id="jobForm" asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@(isNew ? (int?)null : Model.Id)" method="post">
                 <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
                 <div class="row g-3">
                     <div class="col-md-8">
-                        <label asp-for="Title" class="form-label"></label>
+                        <label asp-for="Title" class="form-label fw-semibold"></label> <span class="text-danger" aria-hidden="true">*</span>
                         <input asp-for="Title" class="form-control" />
                         <span asp-validation-for="Title" class="text-danger"></span>
                     </div>
 
                     <div class="col-md-4">
-                        <label asp-for="Deadline" class="form-label"></label>
+                        <label asp-for="Deadline" class="form-label fw-semibold"></label> <span class="text-danger" aria-hidden="true">*</span>
                         <input asp-for="Deadline" type="date" class="form-control" />
                         <span asp-validation-for="Deadline" class="text-danger"></span>
                     </div>
 
                     <div class="col-md-6">
-                        <label asp-for="CategoryId" class="form-label"></label>
+                        <label asp-for="CategoryId" class="form-label fw-semibold"></label> <span class="text-danger" aria-hidden="true">*</span>
                         <select asp-for="CategoryId" asp-items="(SelectList)ViewBag.Categories" class="form-select"></select>
                     </div>
 
                     <div class="col-md-6">
-                        <label asp-for="LocationId" class="form-label"></label>
+                        <label asp-for="LocationId" class="form-label fw-semibold"></label> <span class="text-danger" aria-hidden="true">*</span>
                         <select asp-for="LocationId" asp-items="(SelectList)ViewBag.Locations" class="form-select"></select>
                     </div>
 
@@ -80,28 +80,29 @@
                                 </button>
                             </div>
                             <input type="text" id="aiJdNotes" class="form-control form-control-sm"
+                                   aria-label="Ghi chú thêm cho AI khi tạo mô tả công việc"
                                    placeholder="Ghi chú thêm cho AI (VD: cần 1 năm C#, làm việc hybrid, thưởng tháng 13...)" />
-                            <div id="aiJdStatus" class="small mt-1"></div>
+                            <div id="aiJdStatus" class="small mt-1" aria-live="polite"></div>
                         </div>
                     </div>
 
                     <div class="col-12">
-                        <label asp-for="Description" class="form-label"></label>
+                        <label asp-for="Description" class="form-label fw-semibold"></label> <span class="text-danger" aria-hidden="true">*</span>
                         <textarea asp-for="Description" class="form-control" rows="5"></textarea>
                         <span asp-validation-for="Description" class="text-danger"></span>
                     </div>
 
                     <div class="col-12">
-                        <label asp-for="Requirements" class="form-label"></label>
+                        <label asp-for="Requirements" class="form-label fw-semibold"></label>
                         <textarea asp-for="Requirements" class="form-control" rows="4"></textarea>
                     </div>
                 </div>
 
-                <div class="mt-4">
-                    <button type="submit" class="btn btn-teal">
-                        <i class="bi bi-send-check me-1"></i>Lưu &amp; Gửi duyệt
+                <div class="mt-4 d-flex gap-2">
+                    <button id="btnSubmitJob" type="submit" class="btn btn-amber">
+                        <i class="bi bi-send-check me-1" aria-hidden="true"></i>Lưu &amp; Gửi duyệt
                     </button>
-                    <a class="btn btn-outline-secondary ms-2" asp-action="Jobs">Hủy</a>
+                    <a class="btn btn-outline-secondary" asp-action="Jobs">Hủy</a>
                 </div>
             </form>
         </div>
@@ -112,9 +113,20 @@
     <partial name="_ValidationScriptsPartial" />
     <script>
         (function () {
+            const jobForm = document.getElementById('jobForm');
+            const submitBtn = document.getElementById('btnSubmitJob');
+            if (jobForm && submitBtn) {
+                jobForm.addEventListener('submit', function () {
+                    if (typeof $ !== 'undefined' && $(jobForm).valid && !$(jobForm).valid()) return;
+                    submitBtn.disabled = true;
+                    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Đang gửi duyệt...';
+                });
+            }
+
             const btn = document.getElementById('btnAiGenJd');
             if (!btn) return;
             const status = document.getElementById('aiJdStatus');
+            let jdController = null;
 
             btn.addEventListener('click', async function () {
                 const title = (document.getElementById('Title')?.value || '').trim();
@@ -131,9 +143,14 @@
                 const salaryText = (sMin || sMax) ? `${sMin || '...'} - ${sMax || '...'} VNĐ` : 'Thỏa thuận';
                 const token = document.querySelector('form input[name="__RequestVerificationToken"]')?.value || '';
 
+                if (jdController) jdController.abort();
+                jdController = new AbortController();
+                const controller = jdController;
+
                 btn.disabled = true;
-                status.className = 'small mt-1 text-teal fw-semibold';
-                status.textContent = 'Gemini AI đang soạn mô tả & yêu cầu công việc...';
+                status.className = 'small mt-1 text-teal fw-semibold d-flex align-items-center gap-2';
+                status.innerHTML = '<span><span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Gemini AI đang soạn mô tả &amp; yêu cầu công việc...</span><button type="button" id="btnCancelJdAi" class="btn btn-outline-secondary btn-xs">Hủy</button>';
+                document.getElementById('btnCancelJdAi')?.addEventListener('click', () => controller.abort());
 
                 try {
                     const res = await fetch('/Ai/GenerateJd', {
@@ -145,7 +162,8 @@
                             locationName: locSel?.options[locSel.selectedIndex]?.text || '',
                             salaryText: salaryText,
                             notes: (document.getElementById('aiJdNotes')?.value || '').trim()
-                        })
+                        }),
+                        signal: controller.signal
                     });
                     const json = await res.json();
                     if (!json.success) {
@@ -162,10 +180,16 @@
                     }
                     status.className = 'small mt-1 text-success fw-semibold';
                     status.textContent = 'Đã tạo xong JD! Bạn có thể chỉnh sửa lại trước khi gửi duyệt.';
-                } catch {
-                    status.className = 'small mt-1 text-danger';
-                    status.textContent = 'Lỗi kết nối khi gọi AI.';
+                } catch (err) {
+                    if (err && err.name === 'AbortError') {
+                        status.className = 'small mt-1 text-muted';
+                        status.textContent = 'Đã hủy tạo JD bằng AI.';
+                    } else {
+                        status.className = 'small mt-1 text-danger';
+                        status.textContent = 'Lỗi kết nối khi gọi AI.';
+                    }
                 } finally {
+                    if (jdController === controller) jdController = null;
                     btn.disabled = false;
                 }
             });

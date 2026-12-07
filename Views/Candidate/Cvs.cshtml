@@ -181,7 +181,7 @@
                     <div class="mb-3">
                         <label for="uploadCvFileInput" class="form-label fw-semibold">Chọn tệp CV (.pdf, .doc, .docx - tối đa 5MB) <span class="text-danger">*</span></label>
                         <input id="uploadCvFileInput" type="file" name="CvFile" accept=".pdf,.doc,.docx" class="form-control" required />
-                        <div id="uploadCvFileError" class="text-danger small mt-1"></div>
+                        <div id="uploadCvFileError" class="text-danger small mt-1" role="alert"></div>
                     </div>
                     <div class="form-check">
                         <input class="form-check-input" type="checkbox" id="uploadIsDefault" name="IsDefault" value="true" />
@@ -189,10 +189,10 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
-                    <button id="btnSubmitUploadCv" type="submit" class="btn btn-teal">
-                        <i class="bi bi-upload me-1"></i>Tải lên &amp; Lưu
+                    <button id="btnSubmitUploadCv" type="submit" class="btn btn-amber">
+                        <i class="bi bi-upload me-1" aria-hidden="true"></i>Tải lên &amp; Lưu
                     </button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
                 </div>
             </form>
         </div>
@@ -221,14 +221,14 @@
                     <div class="mb-1">
                         <label for="editUpFileInput" class="form-label fw-semibold">Thay tệp CV mới (bỏ trống nếu giữ nguyên tệp cũ)</label>
                         <input id="editUpFileInput" type="file" name="CvFile" accept=".pdf,.doc,.docx" class="form-control" />
-                        <div id="editUpFileError" class="text-danger small mt-1"></div>
+                        <div id="editUpFileError" class="text-danger small mt-1" role="alert"></div>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
-                    <button id="btnSubmitEditUpCv" type="submit" class="btn btn-teal">
-                        <i class="bi bi-save2 me-1"></i>Lưu thay đổi
+                    <button id="btnSubmitEditUpCv" type="submit" class="btn btn-amber">
+                        <i class="bi bi-save2 me-1" aria-hidden="true"></i>Lưu thay đổi
                     </button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
                 </div>
             </form>
         </div>
@@ -265,6 +265,20 @@
 
             bindCvFileCheck('uploadCvFileInput', 'uploadCvFileError', 'btnSubmitUploadCv');
             bindCvFileCheck('editUpFileInput', 'editUpFileError', 'btnSubmitEditUpCv');
+
+            function bindFormSubmitSpinner(formId, btnId, label) {
+                const f = document.getElementById(formId);
+                const b = document.getElementById(btnId);
+                if (!f || !b) return;
+                f.addEventListener('submit', function () {
+                    if (!f.checkValidity()) return;
+                    b.disabled = true;
+                    b.innerHTML = `<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>${label}`;
+                });
+            }
+
+            bindFormSubmitSpinner('uploadCvForm', 'btnSubmitUploadCv', 'Đang tải lên...');
+            bindFormSubmitSpinner('editUploadedCvForm', 'btnSubmitEditUpCv', 'Đang lưu...');
 
             const editModalEl = document.getElementById('editUploadedCvModal');
             if (editModalEl) {

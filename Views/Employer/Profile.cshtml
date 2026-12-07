@@ -21,12 +21,12 @@
     </div>
 
     <div class="card-custom p-4">
-            <form asp-action="Profile" method="post" enctype="multipart/form-data">
+            <form id="profileForm" asp-action="Profile" method="post" enctype="multipart/form-data">
                 <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
                 <div class="row g-3">
                     <div class="col-md-4 text-center">
-                        <label class="form-label d-block fw-bold">Logo công ty</label>
+                        <label for="logoInput" class="form-label d-block fw-bold">Logo công ty</label>
                         <div class="border rounded p-2 mb-2 bg-light d-flex align-items-center justify-content-center" style="height: 140px;">
                             <img id="logoPreview"
                                  src="@(logoSrc ?? "")"
@@ -37,7 +37,7 @@
                         </div>
                         <input id="logoInput" type="file" name="logoFile" accept=".jpg,.jpeg,.png" class="form-control form-control-sm" />
                         <small class="text-muted d-block mt-1">Chấp nhận .jpg, .png (tối đa 2MB)</small>
-                        <span id="logoClientError" class="text-danger small d-block"></span>
+                        <span id="logoClientError" class="text-danger small d-block" role="alert"></span>
                         <span class="text-danger small">@Html.ValidationMessage("logoFile")</span>
                     </div>
 
@@ -60,9 +60,15 @@
                             <span asp-validation-for="Description" class="text-danger"></span>
                         </div>
 
-                        <button id="saveProfileBtn" type="submit" class="btn btn-teal">
-                            <i class="bi bi-save me-1"></i>Lưu hồ sơ
-                        </button>
+                        <div class="d-flex gap-2">
+                            <button id="saveProfileBtn" type="submit" class="btn btn-amber">
+                                <i class="bi bi-save me-1" aria-hidden="true"></i>Lưu hồ sơ
+                            </button>
+                            @if (Model.Id > 0)
+                            {
+                                <a asp-action="Jobs" class="btn btn-outline-secondary">Hủy</a>
+                            }
+                        </div>
                     </div>
                 </div>
             </form>
@@ -73,7 +79,18 @@
     <partial name="_ValidationScriptsPartial" />
     <script>
         // Xem trước logo ngay khi chọn file và kiểm tra dung lượng
-        document.getElementById('logoInput').addEventListener('change', function () {
+        (function () {
+            const form = document.getElementById('profileForm');
+            const saveBtn = document.getElementById('saveProfileBtn');
+            if (form && saveBtn) {
+                form.addEventListener('submit', function () {
+                    if (typeof $ !== 'undefined' && $(form).valid && !$(form).valid()) return;
+                    saveBtn.disabled = true;
+                    saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Đang lưu...';
+                });
+            }
+
+            document.getElementById('logoInput').addEventListener('change', function () {
             var preview = document.getElementById('logoPreview');
             var placeholder = document.getElementById('logoPlaceholder');
             var errSpan = document.getElementById('logoClientError');
@@ -108,5 +125,6 @@
             };
             reader.readAsDataURL(file);
         });
+        })();
     </script>
 }

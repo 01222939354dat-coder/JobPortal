@@ -83,7 +83,7 @@
                                 <td class="text-nowrap">
                                     <a class="btn btn-sm btn-teal" asp-action="Review" asp-route-id="@item.Id">Xem &amp; duyệt</a>
                                     <form asp-action="DeleteJob" asp-route-id="@item.Id" method="post" class="d-inline"
-                                          onsubmit="return confirm('Xóa mềm tin tuyển dụng này?')">
+                                          onsubmit="return confirm('Bạn chắc chắn muốn xóa tin tuyển dụng này?')">
                                         <button type="submit" class="btn btn-sm btn-danger">Xóa</button>
                                     </form>
                                 </td>

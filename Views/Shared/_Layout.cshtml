@@ -16,6 +16,9 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body class="d-flex flex-column min-vh-100">
+    <a href="#main-content" class="skip-link visually-hidden-focusable position-fixed top-0 start-0 m-2 btn btn-teal btn-sm">
+        Bỏ qua đến nội dung chính
+    </a>
     <div class="topbar-info">
         <div class="container d-flex justify-content-between align-items-center">
             <div>
@@ -34,7 +37,7 @@
             <div class="container">
                 <a class="navbar-brand brand-logo" asp-controller="Home" asp-action="Index">
                     <span class="brand-mark">
-                        <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                             <path d="M9 19C9 17.3431 10.3431 16 12 16H26V20H13V35H33V24H37V36C37 37.6569 35.6569 39 34 39H12C10.3431 39 9 37.6569 9 36V19Z" fill="#ffffff" />
                             <path d="M18 16V12.5C18 11.1193 19.1193 10 20.5 10H25V13.5H21.5V16H18Z" fill="#ffffff" fill-opacity="0.88" />
                             <path d="M19 30L39 10" stroke="#ffd08a" stroke-width="4" stroke-linecap="round" />
@@ -50,7 +53,8 @@
                     </span>
                 </a>
 
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                        aria-controls="mainNav" aria-expanded="false" aria-label="Mở menu điều hướng">
                     <span class="navbar-toggler-icon"></span>
                 </button>
 
@@ -134,6 +138,12 @@
                                 </a>
                             </li>
                         }
+                        <li class="nav-item">
+                            <a class="nav-link @(currentController == "Home" && currentAction == "Help" ? "active" : "")"
+                               asp-controller="Home" asp-action="Help">
+                                <i class="bi bi-question-circle me-1"></i>Hướng dẫn
+                            </a>
+                        </li>
                     </ul>
 
                     <ul class="navbar-nav align-items-lg-center gap-2 mt-2 mt-lg-0">
@@ -194,31 +204,31 @@
         </nav>
     </header>
 
-    <main class="flex-grow-1">
+    <main id="main-content" tabindex="-1" class="flex-grow-1">
         @if (TempData["Success"] != null)
         {
             <div class="container mt-3">
-                <div class="alert alert-success alert-dismissible fade show">
-                    <i class="bi bi-check-circle-fill me-2"></i>@TempData["Success"]
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                <div class="alert alert-success alert-dismissible fade show" role="status">
+                    <i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>@TempData["Success"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng thông báo"></button>
                 </div>
             </div>
         }
         @if (TempData["Error"] != null)
         {
             <div class="container mt-3">
-                <div class="alert alert-danger alert-dismissible fade show">
-                    <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["Error"]
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>@TempData["Error"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng thông báo"></button>
                 </div>
             </div>
         }
         @if (TempData["Info"] != null)
         {
             <div class="container mt-3">
-                <div class="alert alert-info alert-dismissible fade show">
-                    <i class="bi bi-info-circle-fill me-2"></i>@TempData["Info"]
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                <div class="alert alert-info alert-dismissible fade show" role="status">
+                    <i class="bi bi-info-circle-fill me-2" aria-hidden="true"></i>@TempData["Info"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng thông báo"></button>
                 </div>
             </div>
         }
@@ -232,7 +242,7 @@
                 <div class="col-md-5">
                     <div class="brand-logo brand-logo-footer mb-2">
                         <span class="brand-mark">
-                            <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                                 <path d="M9 19C9 17.3431 10.3431 16 12 16H26V20H13V35H33V24H37V36C37 37.6569 35.6569 39 34 39H12C10.3431 39 9 37.6569 9 36V19Z" fill="#ffffff" />
                                 <path d="M18 16V12.5C18 11.1193 19.1193 10 20.5 10H25V13.5H21.5V16H18Z" fill="#ffffff" fill-opacity="0.88" />
                                 <path d="M19 30L39 10" stroke="#ffd08a" stroke-width="4" stroke-linecap="round" />
@@ -260,6 +270,7 @@
                         <li class="mb-1"><a asp-controller="Home" asp-action="Index"><i class="bi bi-chevron-right me-1"></i>Trang chủ</a></li>
                         <li class="mb-1"><a asp-controller="Jobs" asp-action="Index"><i class="bi bi-chevron-right me-1"></i>Tìm việc làm</a></li>
                         <li class="mb-1"><a asp-controller="Account" asp-action="Register"><i class="bi bi-chevron-right me-1"></i>Đăng ký tài khoản</a></li>
+                        <li class="mb-1"><a asp-controller="Home" asp-action="Help"><i class="bi bi-chevron-right me-1"></i>Hướng dẫn sử dụng</a></li>
                         <li><a asp-controller="Home" asp-action="Privacy"><i class="bi bi-chevron-right me-1"></i>Chính sách &amp; Bảo mật</a></li>
                     </ul>
                 </div>
@@ -285,6 +296,19 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
+    <script>
+        document.addEventListener('keydown', function (e) {
+            if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                const tag = (document.activeElement?.tagName || '').toLowerCase();
+                if (tag === 'input' || tag === 'textarea' || tag === 'select' || document.activeElement?.isContentEditable) return;
+                const kwInput = document.querySelector('input[name="Keyword"]');
+                if (kwInput) {
+                    e.preventDefault();
+                    kwInput.focus();
+                }
+            }
+        });
+    </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

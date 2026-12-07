@@ -3,7 +3,9 @@
     --teal-dark: #0a544a;
     --teal-light: #e7f3f1;
     --amber-main: #e07a2f;
-    --amber-dark: #c4641d;
+    --amber-dark: #b35312;
+    --amber-btn: #b35312;
+    --amber-btn-hover: #94420d;
     --navy-dark: #1b2a38;
     --border-light: #dce4e8;
 }
@@ -33,6 +35,19 @@ a {
 
 a:hover {
     color: var(--teal-dark);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid var(--teal-main);
+    outline-offset: 2px;
+}
+
+.skip-link {
+    z-index: 2000;
 }
 
 /* Thanh thông tin trên cùng */
@@ -124,7 +139,7 @@ a:hover {
 }
 
 .brand-badge-stu {
-    background-color: var(--amber-main);
+    background-color: var(--amber-btn);
     color: #ffffff;
     font-size: 10px;
     font-weight: 800;
@@ -135,9 +150,9 @@ a:hover {
 }
 
 .brand-subtitle {
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
-    color: #64748b;
+    color: #475569;
     letter-spacing: 0.9px;
     text-transform: uppercase;
     margin-top: 3px;
@@ -391,6 +406,18 @@ a:hover {
     font-size: 15px;
 }
 
+.job-card-aside {
+    border-top: 1px solid var(--border-light);
+    padding-top: 0.5rem;
+}
+
+@media (min-width: 768px) {
+    .job-card-aside {
+        border-top: 0;
+        padding-top: 0;
+    }
+}
+
 /* Tiêu đề trang và khung nội dung chung */
 .page-title {
     border-left: 4px solid var(--teal-main);
@@ -450,16 +477,16 @@ a:hover {
 }
 
 .btn-amber {
-    background-color: var(--amber-main);
-    border-color: var(--amber-main);
+    background-color: var(--amber-btn);
+    border-color: var(--amber-btn);
     color: #ffffff;
     font-weight: 600;
 }
 
 .btn-amber:hover,
 .btn-amber:focus {
-    background-color: var(--amber-dark);
-    border-color: var(--amber-dark);
+    background-color: var(--amber-btn-hover);
+    border-color: var(--amber-btn-hover);
     color: #ffffff;
 }
 
@@ -620,7 +647,7 @@ a:hover {
 
 .cv-tpl-modern .cv-modern-body {
     display: grid;
-    grid-template-columns: 33% 67%;
+    grid-template-columns: 38.2% 61.8%;
 }
 
 .cv-tpl-modern .cv-modern-left {
@@ -797,6 +824,28 @@ a:hover {
     align-items: center;
 }
 
+.ai-chat-subtitle {
+    font-size: 11.5px;
+    color: #e2f3f0;
+}
+
+.ai-chat-icon-btn {
+    min-width: 32px;
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #e2f3f0;
+    border: none;
+    background: transparent;
+}
+
+.ai-chat-icon-btn:hover,
+.ai-chat-icon-btn:focus {
+    color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.14);
+}
+
 .ai-chat-messages {
     flex: 1 1 auto;
     overflow-y: auto;
@@ -832,9 +881,20 @@ a:hover {
 }
 
 .btn-xs {
-    padding: 2px 7px;
-    font-size: 11px;
-    border-radius: 12px;
+    padding: 5px 10px;
+    font-size: 12px;
+    min-height: 28px;
+    border-radius: 14px;
+}
+
+@media (max-width: 767.98px) {
+    body:has(.mobile-sticky-cta) .ai-chat-root {
+        bottom: 74px;
+    }
+
+    body:has(.mobile-sticky-cta) main {
+        padding-bottom: 64px;
+    }
 }
 
 /* Ảnh đại diện CV */

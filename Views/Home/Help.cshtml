@@ -1,0 +1,83 @@
+@{
+    ViewData["Title"] = "Hướng dẫn sử dụng";
+}
+
+<div class="container py-4" style="max-width: 920px;">
+    <div class="page-title">
+        <h3>Hướng dẫn sử dụng JobPortal STU</h3>
+        <div class="small text-muted">Tài liệu hướng dẫn nhanh theo từng vai trò, phím tắt và câu hỏi thường gặp</div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card-custom h-100">
+                <div class="card-custom-header">
+                    <i class="bi bi-person-badge me-2 text-teal"></i>Dành cho Ứng viên
+                </div>
+                <div class="p-3 small">
+                    <ol class="ps-3 mb-0 d-flex flex-column gap-2">
+                        <li><strong>Tìm việc:</strong> Nhập từ khóa, chọn ngành nghề, khu vực và mức lương tại trang <em>Tìm việc làm</em>.</li>
+                        <li><strong>Tạo CV trực tuyến:</strong> Vào mục <em>CV của tôi</em> để tạo CV theo 3 mẫu hoặc tải lên file CV cá nhân (.pdf, .doc, .docx dưới 5MB).</li>
+                        <li><strong>Ứng tuyển:</strong> Chọn tin phù hợp, bấm <em>Ứng tuyển ngay</em>, chọn CV hệ thống hoặc tải file mới.</li>
+                        <li><strong>Theo dõi kết quả:</strong> Kiểm tra trạng thái hồ sơ (<em>Đã nộp, Đã xem, Chấp nhận, Từ chối</em>) tại mục <em>Hồ sơ đã nộp</em>.</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card-custom h-100">
+                <div class="card-custom-header">
+                    <i class="bi bi-building me-2 text-teal"></i>Dành cho Nhà tuyển dụng
+                </div>
+                <div class="p-3 small">
+                    <ol class="ps-3 mb-0 d-flex flex-column gap-2">
+                        <li><strong>Hồ sơ công ty:</strong> Cập nhật tên, địa chỉ, mô tả và logo doanh nghiệp (.jpg, .png dưới 2MB) trước khi đăng tin.</li>
+                        <li><strong>Đăng tin mới:</strong> Điền thông tin vị trí hoặc dùng <em>Trợ lý AI</em> gợi ý mô tả &amp; yêu cầu công việc, sau đó gửi Admin duyệt.</li>
+                        <li><strong>Quản lý tin:</strong> Theo dõi trạng thái duyệt, lý do từ chối (nếu có), chỉnh sửa hoặc đóng tin khi đã tuyển đủ.</li>
+                        <li><strong>Xử lý hồ sơ:</strong> Xem/tải CV ứng viên, dùng AI đánh giá độ phù hợp và cập nhật trạng thái hồ sơ.</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card-custom h-100">
+                <div class="card-custom-header">
+                    <i class="bi bi-shield-check me-2 text-teal"></i>Phím tắt &amp; Trợ lý AI
+                </div>
+                <div class="p-3 small">
+                    <ul class="ps-3 mb-3 d-flex flex-column gap-2">
+                        <li><kbd>/</kbd>: Di chuyển nhanh con trỏ vào ô tìm kiếm từ khóa trên trang.</li>
+                        <li><kbd>Esc</kbd>: Đóng hộp thoại <em>Trợ lý AI</em> đang mở.</li>
+                        <li><kbd>Tab</kbd>: Di chuyển giữa các nút và ô nhập liệu bằng bàn phím.</li>
+                    </ul>
+                    <div class="alert alert-light border small mb-0">
+                        <i class="bi bi-robot text-teal me-1"></i>
+                        Bấm nút <strong>Trợ lý AI</strong> ở góc dưới bên phải để hỏi gợi ý việc làm, mẹo viết CV hoặc câu hỏi phỏng vấn.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card-custom mt-4">
+        <div class="card-custom-header">
+            <i class="bi bi-question-circle me-2"></i>Câu hỏi thường gặp
+        </div>
+        <div class="p-3 small d-flex flex-column gap-3">
+            <div>
+                <div class="fw-bold text-dark">1. Tôi có thể dùng những định dạng CV nào khi ứng tuyển?</div>
+                <div class="text-muted">Hệ thống hỗ trợ file <code>.pdf</code>, <code>.doc</code>, <code>.docx</code> dung lượng tối đa 5MB, hoặc CV tạo trực tuyến ngay trên JobPortal STU.</div>
+            </div>
+            <div>
+                <div class="fw-bold text-dark">2. Vì sao tin tuyển dụng vừa đăng chưa hiển thị trên trang chủ?</div>
+                <div class="text-muted">Mọi tin đăng mới hoặc chỉnh sửa từ tin đã duyệt đều cần Quản trị viên kiểm duyệt nội dung trước khi hiển thị công khai.</div>
+            </div>
+            <div>
+                <div class="fw-bold text-dark">3. Tài khoản bị khóa tạm 15 phút thì phải làm gì?</div>
+                <div class="text-muted">Nếu nhập sai mật khẩu quá 5 lần liên tiếp, hệ thống sẽ tạm khóa 15 phút để bảo vệ tài khoản. Vui lòng đợi hết thời gian trên hoặc liên hệ bộ phận hỗ trợ qua email <code>DH52301331@student.stu.edu.vn</code>.</div>
+            </div>
+        </div>
+    </div>
+</div>

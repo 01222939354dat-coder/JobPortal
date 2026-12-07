@@ -33,9 +33,16 @@
 }
 
 <div class="container py-4 pb-5 pb-md-4">
-    <div class="mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <nav aria-label="Điều hướng phân cấp">
+            <ol class="breadcrumb small mb-0">
+                <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+                <li class="breadcrumb-item"><a asp-action="Index">Tìm việc làm</a></li>
+                <li class="breadcrumb-item active text-truncate" style="max-width: 280px;" aria-current="page">@Model.Title</li>
+            </ol>
+        </nav>
         <a asp-action="Index" class="btn btn-sm btn-outline-secondary">
-            <i class="bi bi-arrow-left me-1"></i>Quay lại danh sách việc làm
+            <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Quay lại danh sách
         </a>
     </div>
 
@@ -175,9 +182,9 @@
                                 }
                             </select>
                             <button type="button" id="btnJobMatch" data-job-id="@Model.Id" class="btn btn-sm btn-teal w-100">
-                                <i class="bi bi-cpu me-1"></i>Phân tích độ phù hợp với AI
+                                <i class="bi bi-cpu me-1" aria-hidden="true"></i>Phân tích độ phù hợp với AI
                             </button>
-                            <div id="jobMatchOutput" class="mt-3 d-none"></div>
+                            <div id="jobMatchOutput" class="mt-3 d-none" aria-live="polite"></div>
                         }
                         else
                         {
@@ -212,7 +219,7 @@
 
 @if (!isExpired && (User.IsInRole("Candidate") || User.Identity == null || !User.Identity.IsAuthenticated))
 {
-    <div class="d-md-none fixed-bottom bg-white border-top p-2">
+    <div class="d-md-none fixed-bottom mobile-sticky-cta bg-white border-top shadow-sm p-2">
         @if (ViewBag.Applied == true)
         {
             <a class="btn btn-outline-teal w-100" asp-controller="Candidate" asp-action="Applications">Đã ứng tuyển</a>
@@ -238,20 +245,32 @@
             const out = document.getElementById('jobMatchOutput');
             const esc = s => (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+            let matchController = null;
+
             btn.addEventListener('click', async function () {
                 const cvId = parseInt(document.getElementById('matchCvSelect').value, 10);
                 const jobId = parseInt(btn.dataset.jobId, 10);
                 const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
 
+                if (matchController) matchController.abort();
+                matchController = new AbortController();
+                const controller = matchController;
+
                 btn.disabled = true;
                 out.classList.remove('d-none');
-                out.innerHTML = '<div class="small text-muted">Gemini AI đang đối chiếu CV với tin tuyển dụng...</div>';
+                out.innerHTML = `
+                    <div class="d-flex align-items-center justify-content-between gap-2 border rounded p-2 bg-light small">
+                        <span><span class="spinner-border spinner-border-sm text-teal me-2" role="status" aria-hidden="true"></span>Gemini AI đang đối chiếu CV...</span>
+                        <button type="button" id="btnCancelJobMatch" class="btn btn-outline-secondary btn-xs">Hủy</button>
+                    </div>`;
+                document.getElementById('btnCancelJobMatch')?.addEventListener('click', () => controller.abort());
 
                 try {
                     const res = await fetch('/Ai/JobMatch', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token },
-                        body: JSON.stringify({ jobId, cvId })
+                        body: JSON.stringify({ jobId, cvId }),
+                        signal: controller.signal
                     });
                     const json = await res.json();
                     if (!json.success) {
@@ -279,9 +298,14 @@
                             ${missing ? `<div class="mb-2"><strong class="d-block mb-1">Còn thiếu:</strong>${missing}</div>` : ''}
                             ${sug ? `<div><strong>Gợi ý cải thiện CV:</strong><ul class="ps-3 mb-0 mt-1">${sug}</ul></div>` : ''}
                         </div>`;
-                } catch {
-                    out.innerHTML = '<div class="alert alert-danger py-2 small mb-0">Lỗi kết nối tới dịch vụ AI.</div>';
+                } catch (err) {
+                    if (err && err.name === 'AbortError') {
+                        out.innerHTML = '<div class="alert alert-secondary py-2 small mb-0">Đã hủy phân tích AI.</div>';
+                    } else {
+                        out.innerHTML = '<div class="alert alert-danger py-2 small mb-0">Lỗi kết nối tới dịch vụ AI.</div>';
+                    }
                 } finally {
+                    if (matchController === controller) matchController = null;
                     btn.disabled = false;
                 }
             });

@@ -43,7 +43,7 @@
                     <button type="button" id="btnAiImprove" class="btn btn-sm btn-outline-teal">
                         <i class="bi bi-arrow-repeat me-1"></i>AI viết lại chuyên nghiệp hơn
                     </button>
-                    <span id="aiCvStatus" class="small text-muted"></span>
+                    <span id="aiCvStatus" class="small text-muted" aria-live="polite"></span>
                 </div>
             </div>
 
@@ -76,7 +76,7 @@
                                         </div>
                                         <div class="flex-grow-1">
                                             <input asp-for="AvatarFile" id="avatarFileInput" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control form-control-sm" />
-                                            <span id="avatarClientError" class="text-danger small d-block mt-1"></span>
+                                            <span id="avatarClientError" class="text-danger small d-block mt-1" role="alert"></span>
                                             <span asp-validation-for="AvatarFile" class="text-danger small"></span>
                                             @if (!string.IsNullOrWhiteSpace(Model.ExistingAvatarPath))
                                             {
@@ -189,8 +189,8 @@
                         </div>
 
                         <div class="mt-4 d-flex gap-2">
-                            <button type="submit" class="btn btn-amber">
-                                <i class="bi bi-save2 me-1"></i>Lưu &amp; Xem trước CV
+                            <button id="btnSaveCv" type="submit" class="btn btn-amber">
+                                <i class="bi bi-save2 me-1" aria-hidden="true"></i>Lưu &amp; Xem trước CV
                             </button>
                             <a asp-action="Cvs" class="btn btn-outline-secondary">Hủy</a>
                         </div>
@@ -370,9 +370,9 @@
                         </div>
                         <div class="cv-single-body">
                             ${sectionHtml('MỤC TIÊU NGHỀ NGHIỆP', val('Summary'))}
+                            ${sectionHtml('HỌC VẤN', val('Education'))}
                             ${sectionHtml('KINH NGHIỆM LÀM VIỆC', val('Experience'))}
                             ${sectionHtml('DỰ ÁN NỔI BẬT', val('Projects'))}
-                            ${sectionHtml('HỌC VẤN', val('Education'))}
                             ${sectionHtml('KỸ NĂNG', val('Skills'))}
                             ${sectionHtml('CHỨNG CHỈ & GIẢI THƯỞNG', val('Certifications'))}
                             ${sectionHtml('NGOẠI NGỮ', val('Languages'))}
@@ -390,9 +390,9 @@
                         </div>
                         <div class="cv-single-body">
                             ${sectionHtml('MỤC TIÊU NGHỀ NGHIỆP', val('Summary'))}
+                            ${sectionHtml('HỌC VẤN', val('Education'))}
                             ${sectionHtml('KINH NGHIỆM LÀM VIỆC', val('Experience'))}
                             ${sectionHtml('DỰ ÁN NỔI BẬT', val('Projects'))}
-                            ${sectionHtml('HỌC VẤN', val('Education'))}
                             ${sectionHtml('KỸ NĂNG', val('Skills'))}
                             ${sectionHtml('CHỨNG CHỈ & GIẢI THƯỞNG', val('Certifications'))}
                             ${sectionHtml('NGOẠI NGỮ', val('Languages'))}
@@ -406,16 +406,33 @@
             });
             renderPreview();
 
+            const cvForm = document.getElementById('cvForm');
+            const btnSaveCv = document.getElementById('btnSaveCv');
+            if (cvForm && btnSaveCv) {
+                cvForm.addEventListener('submit', function () {
+                    if (typeof $ !== 'undefined' && $(cvForm).valid && !$(cvForm).valid()) return;
+                    btnSaveCv.disabled = true;
+                    btnSaveCv.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Đang lưu CV...';
+                });
+            }
+
+            let cvAiController = null;
+
             async function callAiCv(mode) {
                 const statusEl = document.getElementById('aiCvStatus');
                 const btn1 = document.getElementById('btnAiDraftFull');
                 const btn2 = document.getElementById('btnAiImprove');
                 const token = document.querySelector('#cvForm input[name="__RequestVerificationToken"]')?.value || '';
 
+                if (cvAiController) cvAiController.abort();
+                cvAiController = new AbortController();
+                const controller = cvAiController;
+
                 btn1.disabled = true;
                 btn2.disabled = true;
-                statusEl.className = 'small text-teal fw-semibold';
-                statusEl.textContent = 'Gemini AI đang soạn nội dung CV...';
+                statusEl.className = 'small text-teal fw-semibold d-inline-flex align-items-center gap-2';
+                statusEl.innerHTML = '<span><span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Gemini AI đang soạn nội dung CV...</span><button type="button" id="btnCancelCvAi" class="btn btn-outline-secondary btn-xs">Hủy</button>';
+                document.getElementById('btnCancelCvAi')?.addEventListener('click', () => controller.abort());
 
                 try {
                     const res = await fetch('/Ai/CvAssist', {
@@ -435,7 +452,8 @@
                             projects: val('Projects'),
                             certifications: val('Certifications'),
                             languages: val('Languages')
-                        })
+                        }),
+                        signal: controller.signal
                     });
 
                     const json = await res.json();
@@ -463,9 +481,15 @@
                     statusEl.className = 'small text-success fw-semibold';
                     statusEl.textContent = 'Đã điền nội dung gợi ý từ AI! Hãy kiểm tra và chỉnh sửa cho đúng thực tế.';
                 } catch (e) {
-                    statusEl.className = 'small text-danger';
-                    statusEl.textContent = 'Lỗi kết nối khi gọi AI.';
+                    if (e && e.name === 'AbortError') {
+                        statusEl.className = 'small text-muted';
+                        statusEl.textContent = 'Đã hủy tạo nội dung AI.';
+                    } else {
+                        statusEl.className = 'small text-danger';
+                        statusEl.textContent = 'Lỗi kết nối khi gọi AI.';
+                    }
                 } finally {
+                    if (cvAiController === controller) cvAiController = null;
                     btn1.disabled = false;
                     btn2.disabled = false;
                 }

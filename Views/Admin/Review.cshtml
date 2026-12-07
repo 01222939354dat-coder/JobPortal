@@ -86,9 +86,10 @@
                     @if (Model.Status != JobStatus.Rejected)
                     {
                         <hr />
-                        <form asp-action="Reject" asp-route-id="@Model.Id" method="post">
-                            <label class="form-label">Lý do từ chối <span class="text-danger">*</span></label>
-                            <textarea name="reason" class="form-control mb-2" rows="3" maxlength="500" placeholder="Nhập lý do từ chối..." required></textarea>
+                        <form asp-action="Reject" asp-route-id="@Model.Id" method="post"
+                              onsubmit="return confirm('Xác nhận từ chối tin tuyển dụng này?');">
+                            <label for="rejectReason" class="form-label">Lý do từ chối <span class="text-danger" aria-hidden="true">*</span></label>
+                            <textarea id="rejectReason" name="reason" class="form-control mb-2" rows="3" maxlength="500" placeholder="Nhập lý do từ chối..." required></textarea>
                             <button type="submit" class="btn btn-danger w-100">Từ chối</button>
                         </form>
                     }

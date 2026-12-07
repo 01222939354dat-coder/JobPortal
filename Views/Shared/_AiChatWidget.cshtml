@@ -4,35 +4,39 @@
 }
 
 <div id="aiChatRoot" class="ai-chat-root no-print" data-token="@tokens.RequestToken">
-    <button type="button" id="aiChatToggle" class="ai-chat-fab" title="Trợ lý AI JobPortal STU">
-        <i class="bi bi-robot me-1"></i>
+    <button type="button" id="aiChatToggle" class="ai-chat-fab"
+            aria-expanded="false" aria-controls="aiChatBox" aria-label="Mở hộp thoại Trợ lý AI"
+            title="Trợ lý AI JobPortal STU">
+        <i class="bi bi-robot me-1" aria-hidden="true"></i>
         <span class="d-none d-sm-inline">Trợ lý AI</span>
     </button>
 
-    <div id="aiChatBox" class="ai-chat-box d-none shadow-lg">
+    <div id="aiChatBox" class="ai-chat-box d-none shadow-lg" role="dialog" aria-labelledby="aiChatTitle">
         <div class="ai-chat-header">
             <div class="d-flex align-items-center gap-2">
-                <i class="bi bi-stars text-warning"></i>
+                <i class="bi bi-stars text-warning" aria-hidden="true"></i>
                 <div>
-                    <div class="fw-bold small lh-sm">Trợ lý Việc làm AI</div>
-                    <div class="text-white-50" style="font-size: 11px;">Tư vấn CV, tìm việc &amp; phỏng vấn</div>
+                    <div id="aiChatTitle" class="fw-bold small lh-sm">Trợ lý Việc làm AI</div>
+                    <div class="ai-chat-subtitle">Tư vấn CV, tìm việc &amp; phỏng vấn</div>
                 </div>
             </div>
-            <div class="d-flex align-items-center gap-2">
-                <button type="button" id="aiChatClear" class="btn btn-sm text-white-50 p-0" title="Xóa lịch sử chat">
-                    <i class="bi bi-trash3"></i>
+            <div class="d-flex align-items-center gap-1">
+                <button type="button" id="aiChatClear" class="btn btn-sm ai-chat-icon-btn"
+                        aria-label="Xóa lịch sử trò chuyện" title="Xóa lịch sử chat">
+                    <i class="bi bi-trash3" aria-hidden="true"></i>
                 </button>
-                <button type="button" id="aiChatClose" class="btn-close btn-close-white btn-sm" aria-label="Đóng"></button>
+                <button type="button" id="aiChatClose" class="btn-close btn-close-white btn-sm"
+                        aria-label="Đóng hộp thoại trợ lý AI"></button>
             </div>
         </div>
 
-        <div id="aiChatMessages" class="ai-chat-messages">
+        <div id="aiChatMessages" class="ai-chat-messages" role="log" aria-live="polite">
             <div class="ai-msg ai-msg-bot">
                 Xin chào! Mình là trợ lý AI của <strong>JobPortal STU</strong>. Bạn cần tìm việc phù hợp, gợi ý viết CV hay chuẩn bị phỏng vấn?
             </div>
         </div>
 
-        <div class="ai-chat-quick px-2 py-1 border-top bg-light d-flex flex-wrap gap-1">
+        <div class="ai-chat-quick px-2 py-2 border-top bg-light d-flex flex-wrap gap-1">
             <button type="button" class="btn btn-outline-teal btn-xs ai-quick-q">Việc làm IT mới nhất?</button>
             <button type="button" class="btn btn-outline-teal btn-xs ai-quick-q">Mẹo viết CV thực tập?</button>
             <button type="button" class="btn btn-outline-teal btn-xs ai-quick-q">Câu hỏi phỏng vấn .NET?</button>
@@ -40,9 +44,10 @@
 
         <form id="aiChatForm" class="ai-chat-input border-top p-2 d-flex gap-2 bg-white">
             <input type="text" id="aiChatText" class="form-control form-control-sm"
+                   aria-label="Nhập câu hỏi cho trợ lý AI"
                    placeholder="Nhập câu hỏi của bạn..." maxlength="1000" autocomplete="off" />
-            <button type="submit" id="aiChatSend" class="btn btn-sm btn-teal px-3">
-                <i class="bi bi-send-fill"></i>
+            <button type="submit" id="aiChatSend" class="btn btn-sm btn-teal px-3" aria-label="Gửi câu hỏi">
+                <i class="bi bi-send-fill" aria-hidden="true"></i>
             </button>
         </form>
     </div>
@@ -64,6 +69,8 @@
         const STORAGE_KEY = 'jobportal_ai_chat_v1';
 
         let history = [];
+        let activeController = null;
+
         try {
             const saved = sessionStorage.getItem(STORAGE_KEY);
             if (saved) history = JSON.parse(saved);
@@ -78,6 +85,14 @@
             let safe = esc(text).replace(/\n/g, '<br/>');
             safe = safe.replace(/(\/Jobs\/Details\/\d+)/g, '<a href="$1" class="fw-semibold text-decoration-underline">$1</a>');
             return safe;
+        }
+
+        function setChatOpen(open) {
+            box.classList.toggle('d-none', !open);
+            toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (open) {
+                input.focus();
+            }
         }
 
         function appendMsg(role, text, save) {
@@ -99,12 +114,29 @@
         }
 
         toggle.addEventListener('click', () => {
-            box.classList.toggle('d-none');
-            if (!box.classList.contains('d-none')) input.focus();
+            const isClosed = box.classList.contains('d-none');
+            setChatOpen(isClosed);
         });
-        closeBtn.addEventListener('click', () => box.classList.add('d-none'));
+        closeBtn.addEventListener('click', () => {
+            setChatOpen(false);
+            toggle.focus();
+        });
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && !box.classList.contains('d-none')) {
+                setChatOpen(false);
+                toggle.focus();
+            }
+        });
 
         clearBtn.addEventListener('click', () => {
+            if (history.length > 0 && !confirm('Bạn chắc chắn muốn xóa toàn bộ lịch sử trò chuyện?')) {
+                return;
+            }
+            if (activeController) {
+                activeController.abort();
+                activeController = null;
+            }
             history = [];
             try { sessionStorage.removeItem(STORAGE_KEY); } catch { }
             msgList.innerHTML = '<div class="ai-msg ai-msg-bot">Đã xóa lịch sử trò chuyện. Mình có thể giúp gì tiếp cho bạn?</div>';
@@ -114,13 +146,22 @@
             const q = (text || '').trim();
             if (!q) return;
 
+            if (activeController) {
+                activeController.abort();
+            }
+            activeController = new AbortController();
+            const controller = activeController;
+
             appendMsg('user', q, true);
             input.value = '';
             sendBtn.disabled = true;
 
             const typing = document.createElement('div');
-            typing.className = 'ai-msg ai-msg-bot text-muted fst-italic';
-            typing.textContent = 'Đang suy nghĩ...';
+            typing.className = 'ai-msg ai-msg-bot d-flex align-items-center justify-content-between gap-2';
+            typing.innerHTML = '<span><span class="spinner-border spinner-border-sm text-teal me-2" role="status" aria-hidden="true"></span><span class="text-muted fst-italic">Đang suy nghĩ...</span></span><button type="button" class="btn btn-outline-secondary btn-xs ai-abort-btn">Hủy</button>';
+            const abortBtn = typing.querySelector('.ai-abort-btn');
+            abortBtn.addEventListener('click', () => controller.abort());
+
             msgList.appendChild(typing);
             msgList.scrollTop = msgList.scrollHeight;
 
@@ -128,7 +169,8 @@
                 const res = await fetch('/Ai/Chat', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token },
-                    body: JSON.stringify({ message: q, history: history.slice(-7, -1) })
+                    body: JSON.stringify({ message: q, history: history.slice(-7, -1) }),
+                    signal: controller.signal
                 });
                 const json = await res.json();
                 typing.remove();
@@ -137,10 +179,17 @@
                 } else {
                     appendMsg('assistant', json.reply, true);
                 }
-            } catch {
+            } catch (err) {
                 typing.remove();
-                appendMsg('assistant', '⚠ Lỗi kết nối tới máy chủ.', false);
+                if (err && err.name === 'AbortError') {
+                    appendMsg('assistant', 'Đã hủy yêu cầu trả lời.', false);
+                } else {
+                    appendMsg('assistant', '⚠ Lỗi kết nối tới máy chủ.', false);
+                }
             } finally {
+                if (activeController === controller) {
+                    activeController = null;
+                }
                 sendBtn.disabled = false;
                 input.focus();
             }

@@ -25,10 +25,11 @@
                 <form asp-controller="Jobs" asp-action="Index" method="get" class="search-box">
                     <div class="row g-2">
                         <div class="col-md-5">
-                            <input name="Keyword" class="form-control" placeholder="Nhập vị trí, kỹ năng, tên công ty..." />
+                            <input name="Keyword" class="form-control" aria-label="Từ khóa tìm kiếm việc làm"
+                                   placeholder="Nhập vị trí, kỹ năng, tên công ty..." />
                         </div>
                         <div class="col-md-3">
-                            <select name="CategoryId" class="form-select">
+                            <select name="CategoryId" class="form-select" aria-label="Chọn ngành nghề">
                                 <option value="">-- Tất cả ngành --</option>
                                 @foreach (var c in categories)
                                 {
@@ -37,7 +38,7 @@
                             </select>
                         </div>
                         <div class="col-md-2">
-                            <select name="LocationId" class="form-select">
+                            <select name="LocationId" class="form-select" aria-label="Chọn địa điểm">
                                 <option value="">-- Địa điểm --</option>
                                 @foreach (var l in locations)
                                 {

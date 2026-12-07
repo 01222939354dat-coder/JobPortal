@@ -25,7 +25,8 @@
             <input type="hidden" name="kind" value="@kind" />
             <input type="hidden" name="id" value="0" />
             <div class="col-md-9">
-                <input name="name" class="form-control" maxlength="100" placeholder="Nhập tên @title.ToLower() mới..." required />
+                <input name="name" class="form-control" maxlength="100" aria-label="Tên @title.ToLower() mới"
+                       placeholder="Nhập tên @title.ToLower() mới..." required />
             </div>
             <div class="col-md-3 d-grid">
                 <button type="submit" class="btn btn-amber">Thêm mới</button>
@@ -57,7 +58,8 @@
                                         <form asp-action="SaveLookup" method="post" class="d-flex gap-2">
                                             <input type="hidden" name="kind" value="location" />
                                             <input type="hidden" name="id" value="@item.Id" />
-                                            <input name="name" value="@item.Name" maxlength="100" class="form-control form-control-sm" required />
+                                            <input name="name" value="@item.Name" maxlength="100" class="form-control form-control-sm"
+                                                   aria-label="Đổi tên địa điểm @item.Name" required />
                                             <button type="submit" class="btn btn-sm btn-teal">Lưu</button>
                                         </form>
                                     </td>
@@ -83,7 +85,8 @@
                                         <form asp-action="SaveLookup" method="post" class="d-flex gap-2">
                                             <input type="hidden" name="kind" value="category" />
                                             <input type="hidden" name="id" value="@item.Id" />
-                                            <input name="name" value="@item.Name" maxlength="100" class="form-control form-control-sm" required />
+                                            <input name="name" value="@item.Name" maxlength="100" class="form-control form-control-sm"
+                                                   aria-label="Đổi tên ngành nghề @item.Name" required />
                                             <button type="submit" class="btn btn-sm btn-teal">Lưu</button>
                                         </form>
                                     </td>

@@ -38,6 +38,25 @@ namespace JobPortal.Controllers
                 .Where(j => j.Status == JobStatus.Approved && j.Deadline >= DateTime.Today);
         }
 
+        private static (string? T2, string? T3) GetKeywordSynonyms(string keyword)
+        {
+            return keyword switch
+            {
+                "c#" or "csharp" => (".net", "asp.net"),
+                ".net" or "dotnet" => ("c#", "asp.net"),
+                "asp.net" => (".net", "c#"),
+                "frontend" or "front-end" => ("react", "ui"),
+                "reactjs" or "react" => ("frontend", "javascript"),
+                "tester" or "qa" => ("kiểm thử", "test"),
+                "kiểm thử" => ("tester", "qa"),
+                "thực tập" => ("intern", "fresher"),
+                "intern" => ("thực tập", "fresher"),
+                "ui/ux" or "ui" or "ux" => ("thiết kế", "figma"),
+                "backend" or "back-end" => (".net", "java"),
+                _ => (null, null)
+            };
+        }
+
         // Tìm kiếm, lọc, sắp xếp và phân trang việc làm
         [HttpGet]
         public async Task<IActionResult> Index(JobSearchViewModel vm)
@@ -52,9 +71,47 @@ namespace JobPortal.Controllers
             if (!string.IsNullOrWhiteSpace(vm.Keyword))
             {
                 string keyword = vm.Keyword.Trim().ToLower();
-                query = query.Where(j =>
-                    j.Title.ToLower().Contains(keyword) ||
-                    (j.Company != null && j.Company.Name.ToLower().Contains(keyword)));
+                var (t2, t3) = GetKeywordSynonyms(keyword);
+
+                if (t2 == null && t3 == null)
+                {
+                    query = query.Where(j =>
+                        j.Title.ToLower().Contains(keyword) ||
+                        (j.Company != null && j.Company.Name.ToLower().Contains(keyword)) ||
+                        j.Description.ToLower().Contains(keyword) ||
+                        (j.Requirements != null && j.Requirements.ToLower().Contains(keyword)) ||
+                        (j.Category != null && j.Category.Name.ToLower().Contains(keyword)));
+                }
+                else if (t3 == null)
+                {
+                    string s2 = t2!;
+                    query = query.Where(j =>
+                        j.Title.ToLower().Contains(keyword) ||
+                        (j.Company != null && j.Company.Name.ToLower().Contains(keyword)) ||
+                        j.Description.ToLower().Contains(keyword) ||
+                        (j.Requirements != null && j.Requirements.ToLower().Contains(keyword)) ||
+                        (j.Category != null && j.Category.Name.ToLower().Contains(keyword)) ||
+                        j.Title.ToLower().Contains(s2) ||
+                        j.Description.ToLower().Contains(s2) ||
+                        (j.Requirements != null && j.Requirements.ToLower().Contains(s2)));
+                }
+                else
+                {
+                    string s2 = t2!;
+                    string s3 = t3;
+                    query = query.Where(j =>
+                        j.Title.ToLower().Contains(keyword) ||
+                        (j.Company != null && j.Company.Name.ToLower().Contains(keyword)) ||
+                        j.Description.ToLower().Contains(keyword) ||
+                        (j.Requirements != null && j.Requirements.ToLower().Contains(keyword)) ||
+                        (j.Category != null && j.Category.Name.ToLower().Contains(keyword)) ||
+                        j.Title.ToLower().Contains(s2) ||
+                        j.Description.ToLower().Contains(s2) ||
+                        (j.Requirements != null && j.Requirements.ToLower().Contains(s2)) ||
+                        j.Title.ToLower().Contains(s3) ||
+                        j.Description.ToLower().Contains(s3) ||
+                        (j.Requirements != null && j.Requirements.ToLower().Contains(s3)));
+                }
             }
 
             if (vm.CategoryId != null && vm.CategoryId > 0)

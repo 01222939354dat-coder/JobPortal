@@ -135,7 +135,7 @@
                 <h5 class="modal-title"><i class="bi bi-stars text-warning me-2"></i>AI Sàng lọc &amp; Đánh giá hồ sơ: <span id="aiEvalName"></span></h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
             </div>
-            <div class="modal-body" id="aiEvalBody">
+            <div class="modal-body" id="aiEvalBody" aria-live="polite">
                 <div class="text-muted">Đang phân tích...</div>
             </div>
             <div class="modal-footer">
@@ -156,21 +156,46 @@
             const bodyEl = document.getElementById('aiEvalBody');
             const esc = s => (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+            let evalController = null;
+
+            modalEl.addEventListener('hidden.bs.modal', () => {
+                if (evalController) {
+                    evalController.abort();
+                    evalController = null;
+                }
+            });
+
             document.querySelectorAll('.btn-ai-eval').forEach(btn => {
                 btn.addEventListener('click', async function () {
                     const appId = parseInt(this.dataset.appId, 10);
                     const candName = this.dataset.candidate || '';
                     const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
 
+                    if (evalController) evalController.abort();
+                    evalController = new AbortController();
+                    const controller = evalController;
+
                     nameEl.textContent = candName;
-                    bodyEl.innerHTML = '<div class="py-3 text-center text-muted">Gemini AI đang đối chiếu CV ứng viên với yêu cầu tuyển dụng...</div>';
+                    bodyEl.innerHTML = `
+                        <div class="py-3 text-center">
+                            <div class="mb-2 text-teal fw-semibold">
+                                <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                Gemini AI đang đối chiếu CV ứng viên với yêu cầu tuyển dụng...
+                            </div>
+                            <button type="button" id="btnCancelAiEval" class="btn btn-sm btn-outline-secondary">Hủy phân tích</button>
+                        </div>`;
+                    document.getElementById('btnCancelAiEval')?.addEventListener('click', () => {
+                        controller.abort();
+                        modal.hide();
+                    });
                     modal.show();
 
                     try {
                         const res = await fetch('/Ai/EmployerEvaluate', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token },
-                            body: JSON.stringify({ applicationId: appId })
+                            body: JSON.stringify({ applicationId: appId }),
+                            signal: controller.signal
                         });
                         const json = await res.json();
                         if (!json.success) {
@@ -196,8 +221,14 @@
                             ${matched ? `<div class="mb-2"><strong class="d-block mb-1">Điểm phù hợp:</strong>${matched}</div>` : ''}
                             ${missing ? `<div class="mb-2"><strong class="d-block mb-1">Điểm còn thiếu / cần hỏi thêm:</strong>${missing}</div>` : ''}
                             ${sug ? `<div><strong>Gợi ý khi phỏng vấn / đánh giá:</strong><ul class="ps-3 mb-0 mt-1">${sug}</ul></div>` : ''}`;
-                    } catch {
-                        bodyEl.innerHTML = '<div class="alert alert-danger mb-0">Lỗi kết nối tới dịch vụ AI.</div>';
+                    } catch (err) {
+                        if (err && err.name === 'AbortError') {
+                            bodyEl.innerHTML = '<div class="alert alert-secondary mb-0">Đã hủy đánh giá AI.</div>';
+                        } else {
+                            bodyEl.innerHTML = '<div class="alert alert-danger mb-0">Lỗi kết nối tới dịch vụ AI.</div>';
+                        }
+                    } finally {
+                        if (evalController === controller) evalController = null;
                     }
                 });
             });
