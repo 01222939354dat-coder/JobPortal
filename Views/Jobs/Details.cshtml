@@ -60,7 +60,21 @@
                     }
                 </div>
                 <div>
-                    <h3 class="fw-bold mb-1">@Model.Title</h3>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                        <h3 class="fw-bold mb-0">@Model.Title</h3>
+                        @if (Model.IsCurrentlyFeatured)
+                        {
+                            <span class="badge badge-featured">
+                                <i class="bi bi-star-fill text-warning me-1"></i>Nổi bật
+                            </span>
+                        }
+                        @if (Model.IsCurrentlyFeatured && Model.IsUrgent)
+                        {
+                            <span class="badge badge-urgent">
+                                <i class="bi bi-lightning-charge-fill me-1"></i>Tuyển gấp
+                            </span>
+                        }
+                    </div>
                     <div class="text-muted mb-2">
                         <i class="bi bi-building me-1"></i>@Model.Company?.Name
                     </div>

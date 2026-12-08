@@ -1,0 +1,143 @@
+@model JobPortal.ViewModels.EmployerCandidatesViewModel
+@{
+    ViewData["Title"] = "Tìm kiếm ứng viên (Kho CV)";
+    var quota = Model.Quota;
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div class="page-title mb-0">
+            <h3 class="mb-0">Tìm kiếm ứng viên</h3>
+            <div class="small text-muted">Tìm hồ sơ công khai phù hợp vị trí tuyển dụng và mở khóa thông tin liên hệ</div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge @(quota.CanUnlockCv ? "badge-priority" : "bg-warning text-dark") px-3 py-2">
+                <i class="bi bi-unlock me-1"></i>
+                @(quota.MaxCvUnlocks == null
+                    ? $"Mở khóa CV: Không giới hạn (đã mở {quota.CvUnlocksUsed})"
+                    : $"Lượt mở CV còn lại: {quota.RemainingCvUnlocks} / {quota.MaxCvUnlocks}")
+            </span>
+            <a asp-controller="Billing" asp-action="Plans" class="btn btn-sm btn-amber">Nâng cấp gói</a>
+        </div>
+    </div>
+
+    @if (!quota.IsPaidPlan)
+    {
+        <div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <span>
+                <i class="bi bi-info-circle me-1"></i>
+                Bạn đang dùng <strong>@quota.Plan.Name</strong>. Bạn có thể xem trước kỹ năng ứng viên; hãy nâng cấp lên <strong>Pro</strong> hoặc <strong>Enterprise</strong> để mở khóa SĐT &amp; Email liên hệ.
+            </span>
+            <a asp-controller="Billing" asp-action="Plans" class="btn btn-sm btn-teal">Xem bảng giá</a>
+        </div>
+    }
+
+    <div class="card-custom p-3 mb-4">
+        <form asp-action="Candidates" method="get" class="row g-2 align-items-center">
+            <div class="col-md-7">
+                <input name="keyword" value="@Model.Keyword" class="form-control"
+                       placeholder="Tìm theo vị trí, kỹ năng (VD: .NET, React, Tester, Figma, Quận 1)..." />
+            </div>
+            <div class="col-md-3">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="onlyUnlocked" name="onlyUnlocked" value="true" @(Model.OnlyUnlocked ? "checked" : "") />
+                    <label class="form-check-label fw-semibold" for="onlyUnlocked">Chỉ hiện CV đã mở khóa</label>
+                </div>
+            </div>
+            <div class="col-md-2 d-grid">
+                <button type="submit" class="btn btn-teal"><i class="bi bi-search me-1"></i>Tìm CV</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="row g-3">
+        @foreach (var c in Model.Items)
+        {
+            <div class="col-md-6">
+                <div class="card-custom p-3 h-100 d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                        <div>
+                            <h5 class="fw-bold mb-1" style="color: #0e6b5e;">@c.DisplayName</h5>
+                            <div class="fw-semibold small">@(string.IsNullOrWhiteSpace(c.JobPosition) ? "Ứng viên" : c.JobPosition)</div>
+                        </div>
+                        @if (c.IsUnlocked)
+                        {
+                            <span class="badge bg-success"><i class="bi bi-unlock-fill me-1"></i>Đã mở khóa</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-light text-muted border"><i class="bi bi-lock-fill me-1"></i>Ẩn liên hệ</span>
+                        }
+                    </div>
+
+                    <div class="small text-muted mb-2">
+                        @if (!string.IsNullOrWhiteSpace(c.Address))
+                        {
+                            <span class="me-3"><i class="bi bi-geo-alt me-1"></i>@c.Address</span>
+                        }
+                        <span><i class="bi bi-clock me-1"></i>Cập nhật @c.UpdatedAt.ToString("dd/MM/yyyy")</span>
+                    </div>
+
+                    <div class="small bg-light border rounded p-2 mb-2">
+                        @if (c.IsUnlocked)
+                        {
+                            <div><i class="bi bi-envelope me-1 text-teal"></i><strong>Email:</strong> @(c.FullEmail ?? "Chưa cập nhật")</div>
+                            <div><i class="bi bi-telephone me-1 text-teal"></i><strong>SĐT:</strong> @(c.FullPhone ?? "Chưa cập nhật")</div>
+                        }
+                        else
+                        {
+                            <div><i class="bi bi-envelope me-1"></i><strong>Email:</strong> @c.MaskedEmail</div>
+                            <div><i class="bi bi-telephone me-1"></i><strong>SĐT:</strong> @c.MaskedPhone</div>
+                        }
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(c.SkillsPreview))
+                    {
+                        <p class="small mb-2" style="white-space: pre-line; max-height: 75px; overflow: hidden;">
+                            <strong>Kỹ năng:</strong> @c.SkillsPreview
+                        </p>
+                    }
+                    else if (!string.IsNullOrWhiteSpace(c.SummaryPreview))
+                    {
+                        <p class="small text-muted mb-2" style="max-height: 60px; overflow: hidden;">@c.SummaryPreview</p>
+                    }
+
+                    <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
+                        @if (c.IsUnlocked)
+                        {
+                            <a asp-action="CandidateCv" asp-route-id="@c.CvId" class="btn btn-sm btn-teal">
+                                <i class="bi bi-eye me-1"></i>Xem hồ sơ đầy đủ
+                            </a>
+                            <a asp-action="DownloadCandidateCv" asp-route-id="@c.CvId" class="btn btn-sm btn-outline-teal">
+                                <i class="bi bi-download me-1"></i>Tải CV
+                            </a>
+                        }
+                        else if (quota.CanUnlockCv)
+                        {
+                            <form asp-action="UnlockCv" asp-route-id="@c.CvId" method="post"
+                                  onsubmit="return confirm('Sử dụng 1 lượt để mở khóa thông tin liên hệ của ứng viên này?');">
+                                <button type="submit" class="btn btn-sm btn-amber">
+                                    <i class="bi bi-unlock me-1"></i>Mở khóa liên hệ (1 lượt)
+                                </button>
+                            </form>
+                        }
+                        else
+                        {
+                            <a asp-controller="Billing" asp-action="Plans" class="btn btn-sm btn-outline-warning text-dark">
+                                <i class="bi bi-gem me-1"></i>Nâng cấp để mở khóa
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+        @if (!Model.Items.Any())
+        {
+            <div class="col-12">
+                <div class="card-custom p-4 text-center text-muted">
+                    Không tìm thấy CV công khai phù hợp với điều kiện lọc.
+                </div>
+            </div>
+        }
+    </div>
+</div>

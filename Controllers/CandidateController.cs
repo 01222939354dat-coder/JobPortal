@@ -141,6 +141,7 @@ namespace JobPortal.Controllers
                 UploadedOriginalFileName = Path.GetFileName(vm.CvFile.FileName),
                 UploadedStoredFileName = storedName,
                 IsDefault = makeDefault,
+                IsPublic = vm.IsPublic,
                 CreatedAt = DateTime.Now,
                 UpdatedAt = DateTime.Now
             };
@@ -327,6 +328,7 @@ namespace JobPortal.Controllers
                 Certifications = cv.Certifications,
                 Languages = cv.Languages,
                 IsDefault = cv.IsDefault,
+                IsPublic = cv.IsPublic,
                 ExistingAvatarPath = cv.AvatarPath
             };
 
@@ -477,6 +479,27 @@ namespace JobPortal.Controllers
             return RedirectToAction("Cvs");
         }
 
+        // Bật/tắt chế độ công khai CV để nhà tuyển dụng tìm kiếm
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> TogglePublicCv(int id)
+        {
+            var cv = await _db.CandidateCvs.FirstOrDefaultAsync(c => c.Id == id);
+            if (cv == null) return NotFound();
+
+            string uid = _userManager.GetUserId(User)!;
+            if (cv.CandidateId != uid) return Forbid();
+
+            cv.IsPublic = !cv.IsPublic;
+            cv.UpdatedAt = DateTime.Now;
+            await _db.SaveChangesAsync();
+
+            TempData["Success"] = cv.IsPublic
+                ? $"Đã bật công khai CV \"{cv.Title}\" trong kho tìm kiếm nhà tuyển dụng."
+                : $"Đã ẩn CV \"{cv.Title}\" khỏi kho tìm kiếm nhà tuyển dụng.";
+            return RedirectToAction("Cvs");
+        }
+
         // Xóa CV (xóa kèm file ảnh đại diện / file CV upload nếu có)
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -548,6 +571,7 @@ namespace JobPortal.Controllers
             cv.Projects = vm.Projects?.Trim();
             cv.Certifications = vm.Certifications?.Trim();
             cv.Languages = vm.Languages?.Trim();
+            cv.IsPublic = vm.IsPublic;
             cv.UpdatedAt = DateTime.Now;
         }
     }

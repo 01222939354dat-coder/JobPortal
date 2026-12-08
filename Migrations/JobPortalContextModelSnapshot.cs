@@ -210,6 +210,9 @@ namespace JobPortal.Migrations
                     b.Property<bool>("IsDefault")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsPublic")
+                        .HasColumnType("bit");
+
                     b.Property<string>("JobPosition")
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
@@ -306,6 +309,9 @@ namespace JobPortal.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<int>("FreeAiUsesUsed")
+                        .HasColumnType("int");
+
                     b.Property<string>("LogoPath")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
@@ -325,6 +331,107 @@ namespace JobPortal.Migrations
                         .IsUnique();
 
                     b.ToTable("Companies");
+                });
+
+            modelBuilder.Entity("JobPortal.Models.CompanySubscription", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AiUsesUsed")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CvUnlocksUsed")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("EndDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("FeaturedDays")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FeaturedUsed")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("MaxActiveJobs")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("MaxAiUses")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("MaxCvUnlocks")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MaxFeaturedJobs")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PaymentOrderId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("PriorityApproval")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("ServicePlanId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PaymentOrderId");
+
+                    b.HasIndex("ServicePlanId");
+
+                    b.HasIndex("CompanyId", "Status", "EndDate");
+
+                    b.ToTable("CompanySubscriptions", (string)null);
+                });
+
+            modelBuilder.Entity("JobPortal.Models.CvUnlock", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CandidateCvId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("CompanySubscriptionId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UnlockedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CandidateCvId");
+
+                    b.HasIndex("CompanySubscriptionId");
+
+                    b.HasIndex("CompanyId", "CandidateCvId")
+                        .IsUnique();
+
+                    b.ToTable("CvUnlocks", (string)null);
                 });
 
             modelBuilder.Entity("JobPortal.Models.Job", b =>
@@ -351,7 +458,19 @@ namespace JobPortal.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateTime?>("FeaturedUntil")
+                        .HasColumnType("datetime2");
+
                     b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsFeatured")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsPriorityReview")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsUrgent")
                         .HasColumnType("bit");
 
                     b.Property<int>("LocationId")
@@ -393,6 +512,8 @@ namespace JobPortal.Migrations
 
                     b.HasIndex("LocationId");
 
+                    b.HasIndex("IsFeatured", "FeaturedUntil");
+
                     b.HasIndex("Status", "IsDeleted", "Deadline");
 
                     b.ToTable("Jobs", null, t =>
@@ -422,6 +543,138 @@ namespace JobPortal.Migrations
                         .IsUnique();
 
                     b.ToTable("Locations");
+                });
+
+            modelBuilder.Entity("JobPortal.Models.PaymentOrder", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AdminNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18)
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<int>("CompanyId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ConfirmedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("OrderCode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime?>("PaidAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PaymentMethod")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int>("ServicePlanId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("TransferContent")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("TransferNote")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime?>("TransferredAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderCode")
+                        .IsUnique();
+
+                    b.HasIndex("ServicePlanId");
+
+                    b.HasIndex("CompanyId", "CreatedAt");
+
+                    b.ToTable("PaymentOrders", (string)null);
+                });
+
+            modelBuilder.Entity("JobPortal.Models.ServicePlan", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DurationDays")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FeaturedDays")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("MaxActiveJobs")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("MaxAiUses")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("MaxCvUnlocks")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MaxFeaturedJobs")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(18)
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<bool>("PriorityApproval")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("ServicePlans", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -605,6 +858,58 @@ namespace JobPortal.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("JobPortal.Models.CompanySubscription", b =>
+                {
+                    b.HasOne("JobPortal.Models.Company", "Company")
+                        .WithMany("Subscriptions")
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("JobPortal.Models.PaymentOrder", "PaymentOrder")
+                        .WithMany()
+                        .HasForeignKey("PaymentOrderId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("JobPortal.Models.ServicePlan", "ServicePlan")
+                        .WithMany()
+                        .HasForeignKey("ServicePlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Company");
+
+                    b.Navigation("PaymentOrder");
+
+                    b.Navigation("ServicePlan");
+                });
+
+            modelBuilder.Entity("JobPortal.Models.CvUnlock", b =>
+                {
+                    b.HasOne("JobPortal.Models.CandidateCv", "CandidateCv")
+                        .WithMany()
+                        .HasForeignKey("CandidateCvId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("JobPortal.Models.Company", "Company")
+                        .WithMany("CvUnlocks")
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("JobPortal.Models.CompanySubscription", "CompanySubscription")
+                        .WithMany()
+                        .HasForeignKey("CompanySubscriptionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("CandidateCv");
+
+                    b.Navigation("Company");
+
+                    b.Navigation("CompanySubscription");
+                });
+
             modelBuilder.Entity("JobPortal.Models.Job", b =>
                 {
                     b.HasOne("JobPortal.Models.Category", "Category")
@@ -630,6 +935,25 @@ namespace JobPortal.Migrations
                     b.Navigation("Company");
 
                     b.Navigation("Location");
+                });
+
+            modelBuilder.Entity("JobPortal.Models.PaymentOrder", b =>
+                {
+                    b.HasOne("JobPortal.Models.Company", "Company")
+                        .WithMany("PaymentOrders")
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("JobPortal.Models.ServicePlan", "ServicePlan")
+                        .WithMany()
+                        .HasForeignKey("ServicePlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Company");
+
+                    b.Navigation("ServicePlan");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -699,7 +1023,13 @@ namespace JobPortal.Migrations
 
             modelBuilder.Entity("JobPortal.Models.Company", b =>
                 {
+                    b.Navigation("CvUnlocks");
+
                     b.Navigation("Jobs");
+
+                    b.Navigation("PaymentOrders");
+
+                    b.Navigation("Subscriptions");
                 });
 
             modelBuilder.Entity("JobPortal.Models.Job", b =>

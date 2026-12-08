@@ -42,6 +42,7 @@ builder.Services.ConfigureApplicationCookie(o =>
 
 builder.Services.AddScoped<FileStorageService>();
 builder.Services.AddScoped<CvPdfService>();
+builder.Services.AddScoped<SubscriptionService>();
 builder.Services.AddHttpClient<GeminiService>(c => c.Timeout = TimeSpan.FromSeconds(60));
 builder.Services.AddControllersWithViews();
 

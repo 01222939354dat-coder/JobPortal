@@ -33,7 +33,7 @@
     }
 }
 
-<div class="job-row-card">
+<div class="job-row-card @(Model.IsCurrentlyFeatured ? "job-featured" : "")">
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
         <div class="d-flex align-items-start gap-3 flex-grow-1">
             <div class="company-logo">
@@ -47,10 +47,22 @@
                 }
             </div>
             <div>
-                <h6 class="fw-bold mb-1">
+                <h6 class="fw-bold mb-1 d-flex flex-wrap align-items-center gap-2">
                     <a asp-controller="Jobs" asp-action="Details" asp-route-id="@Model.Id" class="text-dark">
                         @Model.Title
                     </a>
+                    @if (Model.IsCurrentlyFeatured)
+                    {
+                        <span class="badge badge-featured">
+                            <i class="bi bi-star-fill text-warning me-1"></i>Nổi bật
+                        </span>
+                    }
+                    @if (Model.IsCurrentlyFeatured && Model.IsUrgent)
+                    {
+                        <span class="badge badge-urgent">
+                            <i class="bi bi-lightning-charge-fill me-1"></i>Tuyển gấp
+                        </span>
+                    }
                 </h6>
                 <div class="small text-muted mb-1">
                     <i class="bi bi-building me-1"></i>@Model.Company?.Name

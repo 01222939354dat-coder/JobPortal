@@ -1,0 +1,167 @@
+@model JobPortal.Models.PaymentOrder
+@{
+    ViewData["Title"] = "Thanh toán đơn hàng " + Model.OrderCode;
+    bool canAct = Model.Status == PaymentOrderStatus.Pending || Model.Status == PaymentOrderStatus.WaitingConfirm;
+}
+
+<div class="container py-4" style="max-width: 920px;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div class="page-title mb-0">
+            <h3 class="mb-0">Thanh toán VietQR</h3>
+            <div class="small text-muted">Mã đơn hàng: <strong>@Model.OrderCode</strong></div>
+        </div>
+        <a asp-action="History" class="btn btn-outline-secondary btn-sm">Về lịch sử thanh toán</a>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-5">
+            <div class="card-custom p-4 text-center h-100">
+                <div class="fw-bold mb-2" style="color: #0e6b5e;">Quét mã VietQR để chuyển khoản</div>
+                <div class="small text-muted mb-3">Ngân hàng TMCP Ngoại thương Việt Nam (Vietcombank)</div>
+
+                <!-- Mã QR mô phỏng định dạng SVG cục bộ -->
+                <div class="d-inline-block p-3 border rounded bg-white mb-3">
+                    <svg width="180" height="180" viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mã QR thanh toán đơn hàng @Model.OrderCode">
+                        <rect width="180" height="180" fill="#ffffff" />
+                        <rect x="10" y="10" width="44" height="44" fill="none" stroke="#0e6b5e" stroke-width="6" />
+                        <rect x="22" y="22" width="20" height="20" fill="#0e6b5e" />
+                        <rect x="126" y="10" width="44" height="44" fill="none" stroke="#0e6b5e" stroke-width="6" />
+                        <rect x="138" y="22" width="20" height="20" fill="#0e6b5e" />
+                        <rect x="10" y="126" width="44" height="44" fill="none" stroke="#0e6b5e" stroke-width="6" />
+                        <rect x="22" y="138" width="20" height="20" fill="#0e6b5e" />
+                        <rect x="66" y="14" width="10" height="10" fill="#1b2a38" />
+                        <rect x="86" y="14" width="12" height="12" fill="#1b2a38" />
+                        <rect x="106" y="24" width="10" height="18" fill="#1b2a38" />
+                        <rect x="66" y="38" width="24" height="10" fill="#1b2a38" />
+                        <rect x="14" y="68" width="14" height="12" fill="#1b2a38" />
+                        <rect x="38" y="68" width="18" height="14" fill="#1b2a38" />
+                        <rect x="68" y="68" width="44" height="44" rx="6" fill="#e07a2f" />
+                        <text x="90" y="95" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="bold">JP</text>
+                        <rect x="126" y="68" width="16" height="12" fill="#1b2a38" />
+                        <rect x="152" y="68" width="18" height="22" fill="#1b2a38" />
+                        <rect x="14" y="96" width="22" height="14" fill="#1b2a38" />
+                        <rect x="126" y="96" width="14" height="16" fill="#1b2a38" />
+                        <rect x="68" y="126" width="14" height="14" fill="#1b2a38" />
+                        <rect x="92" y="126" width="20" height="10" fill="#1b2a38" />
+                        <rect x="126" y="126" width="18" height="18" fill="#1b2a38" />
+                        <rect x="152" y="126" width="16" height="12" fill="#1b2a38" />
+                        <rect x="68" y="152" width="30" height="14" fill="#1b2a38" />
+                        <rect x="110" y="150" width="16" height="16" fill="#1b2a38" />
+                        <rect x="140" y="152" width="28" height="14" fill="#1b2a38" />
+                    </svg>
+                </div>
+
+                <div class="small text-muted">
+                    Quét bằng ứng dụng ngân hàng hoặc nhập chính xác thông tin chuyển khoản bên cạnh.
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-7">
+            <div class="card-custom p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                    <h5 class="fw-bold mb-0">@Model.ServicePlan?.Name</h5>
+                    @if (Model.Status == PaymentOrderStatus.Paid)
+                    {
+                        <span class="badge bg-success">Đã thanh toán</span>
+                    }
+                    else if (Model.Status == PaymentOrderStatus.WaitingConfirm)
+                    {
+                        <span class="badge bg-info text-dark">Chờ Admin xác nhận</span>
+                    }
+                    else if (Model.Status == PaymentOrderStatus.Pending)
+                    {
+                        <span class="badge bg-warning text-dark">Chờ chuyển khoản</span>
+                    }
+                    else if (Model.Status == PaymentOrderStatus.Rejected)
+                    {
+                        <span class="badge bg-danger">Từ chối</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">Đã hủy</span>
+                    }
+                </div>
+
+                <div class="table-responsive mb-3">
+                    <table class="table table-sm table-borderless mb-0">
+                        <tr>
+                            <td class="text-muted" style="width: 155px;">Ngân hàng:</td>
+                            <td class="fw-semibold">Vietcombank — CN TP.HCM</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">Chủ tài khoản:</td>
+                            <td class="fw-semibold">JOBPORTAL STU ENTERPRISE</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">Số tài khoản:</td>
+                            <td>
+                                <span id="bankAccText" class="fw-bold text-teal">1028889999</span>
+                                <button type="button" class="btn btn-link btn-sm p-0 ms-2" onclick="copyText('bankAccText', this)">Sao chép</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">Số tiền:</td>
+                            <td class="fw-bold fs-5 text-amber">@Model.Amount.ToString("N0") VNĐ</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">Nội dung CK:</td>
+                            <td>
+                                <code id="transferContentText" class="fw-bold fs-6">@Model.TransferContent</code>
+                                <button type="button" class="btn btn-link btn-sm p-0 ms-2" onclick="copyText('transferContentText', this)">Sao chép</button>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(Model.AdminNote))
+                {
+                    <div class="alert @(Model.Status == PaymentOrderStatus.Rejected ? "alert-danger" : "alert-info") small">
+                        <strong>Ghi chú từ Admin:</strong> @Model.AdminNote
+                    </div>
+                }
+
+                @if (canAct)
+                {
+                    <form asp-action="MarkTransferred" asp-route-id="@Model.Id" method="post" class="border-top pt-3">
+                        <div class="mb-3">
+                            <label for="transferNote" class="form-label fw-semibold small">Ghi chú giao dịch / Mã tham chiếu ngân hàng (không bắt buộc)</label>
+                            <input id="transferNote" name="transferNote" value="@Model.TransferNote" class="form-control form-control-sm"
+                                   maxlength="300" placeholder="VD: Đã CK lúc 16:40 từ VCB đuôi 1234" />
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="submit" class="btn btn-amber">
+                                <i class="bi bi-check2-circle me-1"></i>@(Model.Status == PaymentOrderStatus.WaitingConfirm ? "Cập nhật thông tin CK" : "Tôi đã chuyển khoản")
+                            </button>
+                            <button type="submit" form="cancelOrderForm" class="btn btn-outline-danger"
+                                    onclick="return confirm('Xác nhận hủy đơn thanh toán này?');">
+                                Hủy đơn
+                            </button>
+                        </div>
+                    </form>
+                    <form id="cancelOrderForm" asp-action="CancelOrder" asp-route-id="@Model.Id" method="post" class="d-none"></form>
+                }
+                else if (Model.Status == PaymentOrderStatus.Paid)
+                {
+                    <a asp-action="Invoice" asp-route-id="@Model.Id" class="btn btn-teal">
+                        <i class="bi bi-printer me-1"></i>Xem &amp; In hóa đơn
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function copyText(elId, btn) {
+            const text = document.getElementById(elId)?.innerText || '';
+            if (!text || !navigator.clipboard) return;
+            navigator.clipboard.writeText(text).then(() => {
+                const old = btn.textContent;
+                btn.textContent = 'Đã chép!';
+                setTimeout(() => { btn.textContent = old; }, 1500);
+            });
+        }
+    </script>
+}

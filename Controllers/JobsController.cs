@@ -152,7 +152,9 @@ namespace JobPortal.Controllers
             }
             else
             {
-                query = query.OrderByDescending(j => j.CreatedAt);
+                var now = DateTime.Now;
+                query = query.OrderByDescending(j => j.IsFeatured && j.FeaturedUntil != null && j.FeaturedUntil >= now)
+                             .ThenByDescending(j => j.CreatedAt);
             }
 
             vm.TotalItems = await query.CountAsync();

@@ -15,4 +15,20 @@ namespace JobPortal.Models
         Accepted,
         Rejected
     }
+
+    public enum SubscriptionStatus
+    {
+        Active,
+        Expired,
+        Cancelled
+    }
+
+    public enum PaymentOrderStatus
+    {
+        Pending,
+        WaitingConfirm,
+        Paid,
+        Rejected,
+        Cancelled
+    }
 }

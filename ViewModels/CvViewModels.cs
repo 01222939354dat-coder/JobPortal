@@ -77,6 +77,9 @@ namespace JobPortal.ViewModels
         [Display(Name = "Đặt làm CV mặc định")]
         public bool IsDefault { get; set; }
 
+        [Display(Name = "Cho phép nhà tuyển dụng tìm thấy CV này")]
+        public bool IsPublic { get; set; }
+
         public string? ExistingAvatarPath { get; set; }
 
         [Display(Name = "Ảnh đại diện (.jpg, .png, .webp - tối đa 2MB)")]
@@ -102,5 +105,8 @@ namespace JobPortal.ViewModels
 
         [Display(Name = "Đặt làm CV mặc định")]
         public bool IsDefault { get; set; }
+
+        [Display(Name = "Cho phép nhà tuyển dụng tìm thấy CV này")]
+        public bool IsPublic { get; set; }
     }
 }

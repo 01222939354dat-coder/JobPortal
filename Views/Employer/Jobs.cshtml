@@ -1,6 +1,7 @@
 @model List<JobPortal.Models.Job>
 @{
     ViewData["Title"] = "Tin tuyển dụng của tôi";
+    var quota = ViewBag.Quota as JobPortal.Services.CompanyQuotaSummary;
 }
 
 <div class="container py-4">
@@ -12,10 +13,68 @@
                 <div class="small text-muted">Công ty: @ViewBag.CompanyName</div>
             }
         </div>
-        <a class="btn btn-amber" asp-action="Create">
-            <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>Đăng tin mới
-        </a>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-teal" asp-controller="Billing" asp-action="Plans">
+                <i class="bi bi-gem me-1"></i>Nâng cấp gói
+            </a>
+            <a class="btn btn-amber" asp-action="Create">
+                <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>Đăng tin mới
+            </a>
+        </div>
     </div>
+
+    @if (quota != null)
+    {
+        <div class="card-custom p-3 mb-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <div>
+                    <span class="badge @(quota.IsPaidPlan ? "bg-warning text-dark" : "bg-secondary") me-1">@quota.Plan.Name</span>
+                    @if (quota.ExpiresAt != null)
+                    {
+                        <span class="small text-muted">Hiệu lực đến: <strong>@quota.ExpiresAt.Value.ToString("dd/MM/yyyy")</strong></span>
+                    }
+                    else
+                    {
+                        <span class="small text-muted">Gói mặc định — Nâng cấp để mở khóa tin nổi bật, kho CV và AI HR không giới hạn.</span>
+                    }
+                </div>
+                <div class="d-flex gap-2">
+                    <a asp-action="Candidates" class="btn btn-sm btn-outline-teal">
+                        <i class="bi bi-person-lines-fill me-1"></i>Tìm ứng viên
+                    </a>
+                    <a asp-controller="Billing" asp-action="History" class="btn btn-sm btn-outline-secondary">
+                        <i class="bi bi-receipt me-1"></i>Lịch sử gói
+                    </a>
+                </div>
+            </div>
+            <div class="row g-2 small">
+                <div class="col-6 col-md-3">
+                    <div class="border rounded p-2 bg-light">
+                        <div class="text-muted">Tin đang mở / chờ duyệt</div>
+                        <div class="fw-bold">@quota.ActiveJobCount / @(quota.MaxActiveJobs?.ToString() ?? "Không giới hạn")</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="border rounded p-2 bg-light">
+                        <div class="text-muted">Lượt đẩy nổi bật</div>
+                        <div class="fw-bold">@quota.RemainingFeaturedJobs / @quota.MaxFeaturedJobs lượt</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="border rounded p-2 bg-light">
+                        <div class="text-muted">Mở khóa CV ứng viên</div>
+                        <div class="fw-bold">@(quota.MaxCvUnlocks == null ? "Không giới hạn" : $"{quota.RemainingCvUnlocks} / {quota.MaxCvUnlocks} lượt")</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="border rounded p-2 bg-light">
+                        <div class="text-muted">Lượt AI HR còn lại</div>
+                        <div class="fw-bold">@(quota.MaxAiUses == null ? "Không giới hạn" : $"{quota.RemainingAiUses} / {quota.MaxAiUses} lượt")</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
 
     <div class="card-custom overflow-hidden">
         <div class="table-responsive">
@@ -38,6 +97,22 @@
                                 <a asp-controller="Jobs" asp-action="Details" asp-route-id="@item.Id" class="fw-semibold">
                                     @item.Title
                                 </a>
+                                <div class="d-flex flex-wrap gap-1 mt-1">
+                                    @if (item.IsCurrentlyFeatured)
+                                    {
+                                        <span class="badge badge-featured">
+                                            <i class="bi bi-star-fill text-warning me-1"></i>Nổi bật đến @item.FeaturedUntil!.Value.ToString("dd/MM")
+                                        </span>
+                                    }
+                                    @if (item.IsCurrentlyFeatured && item.IsUrgent)
+                                    {
+                                        <span class="badge badge-urgent">Tuyển gấp</span>
+                                    }
+                                    @if (item.IsPriorityReview && item.Status == JobStatus.Pending)
+                                    {
+                                        <span class="badge badge-priority">Ưu tiên duyệt</span>
+                                    }
+                                </div>
                                 <div class="small text-muted">@item.SalaryText</div>
                                 @if (item.Status == JobStatus.Rejected && !string.IsNullOrWhiteSpace(item.RejectReason))
                                 {
@@ -77,6 +152,13 @@
                                 }
                                 @if (item.Status == JobStatus.Approved)
                                 {
+                                    @if (!item.IsCurrentlyFeatured && item.Deadline >= DateTime.Today)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-outline-warning text-dark btn-boost-job"
+                                                data-job-id="@item.Id" data-job-title="@item.Title">
+                                            <i class="bi bi-rocket-takeoff me-1"></i>Đẩy nổi bật
+                                        </button>
+                                    }
                                     <form asp-action="Close" asp-route-id="@item.Id" method="post" class="d-inline"
                                           onsubmit="return confirm('Đóng tin này? Tin sẽ ngừng nhận hồ sơ.')">
                                         <button type="submit" class="btn btn-sm btn-secondary">Đóng</button>
@@ -100,3 +182,72 @@
         </div>
     </div>
 </div>
+
+<!-- Modal Đẩy tin nổi bật -->
+<div class="modal fade" id="boostJobModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="boostJobForm" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-header" style="background-color: #0e6b5e; color: #fff;">
+                    <h5 class="modal-title"><i class="bi bi-rocket-takeoff text-warning me-2"></i>Đẩy tin nổi bật</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-2">Tin tuyển dụng: <strong id="boostJobTitle"></strong></p>
+                    @if (quota != null && quota.CanFeatureJob)
+                    {
+                        <div class="alert alert-info small">
+                            Tin sẽ được ghim đầu Trang chủ &amp; danh sách việc làm trong <strong>@quota.FeaturedDays ngày</strong>.
+                            Bạn còn <strong>@quota.RemainingFeaturedJobs</strong> lượt đẩy nổi bật.
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="boostIsUrgent" name="isUrgent" value="true" checked />
+                            <label class="form-check-label fw-semibold" for="boostIsUrgent">
+                                Gắn kèm nhãn <span class="badge badge-urgent">Tuyển gấp</span>
+                            </label>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-warning mb-0">
+                            Bạn đã hết lượt đẩy tin nổi bật trong gói hiện tại. Vui lòng nâng cấp lên gói <strong>Pro</strong> hoặc <strong>Enterprise</strong>.
+                        </div>
+                    }
+                </div>
+                <div class="modal-footer">
+                    @if (quota != null && quota.CanFeatureJob)
+                    {
+                        <button type="submit" class="btn btn-amber">
+                            <i class="bi bi-star-fill me-1"></i>Xác nhận đẩy nổi bật
+                        </button>
+                    }
+                    else
+                    {
+                        <a asp-controller="Billing" asp-action="Plans" class="btn btn-amber">Xem bảng giá gói</a>
+                    }
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const modalEl = document.getElementById('boostJobModal');
+            if (!modalEl) return;
+            const modal = new bootstrap.Modal(modalEl);
+            const form = document.getElementById('boostJobForm');
+            const titleEl = document.getElementById('boostJobTitle');
+            document.querySelectorAll('.btn-boost-job').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    form.action = '/Employer/BoostJob/' + this.dataset.jobId;
+                    titleEl.textContent = this.dataset.jobTitle || '';
+                    modal.show();
+                });
+            });
+        })();
+    </script>
+}

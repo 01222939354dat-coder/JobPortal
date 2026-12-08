@@ -15,6 +15,10 @@ namespace JobPortal.Models
         public DbSet<Job> Jobs { get; set; } = null!;
         public DbSet<Application> Applications { get; set; } = null!;
         public DbSet<CandidateCv> CandidateCvs { get; set; } = null!;
+        public DbSet<ServicePlan> ServicePlans { get; set; } = null!;
+        public DbSet<CompanySubscription> CompanySubscriptions { get; set; } = null!;
+        public DbSet<PaymentOrder> PaymentOrders { get; set; } = null!;
+        public DbSet<CvUnlock> CvUnlocks { get; set; } = null!;
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
@@ -47,6 +51,7 @@ namespace JobPortal.Models
                 e.Property(x => x.SalaryMax).HasColumnType("decimal(18,0)").HasPrecision(18, 0);
                 e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
                 e.HasIndex(x => new { x.Status, x.IsDeleted, x.Deadline });
+                e.HasIndex(x => new { x.IsFeatured, x.FeaturedUntil });
 
                 e.HasOne(x => x.Company)
                  .WithMany(c => c.Jobs)
@@ -105,6 +110,75 @@ namespace JobPortal.Models
                  .WithMany(u => u.Cvs)
                  .HasForeignKey(x => x.CandidateId)
                  .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            b.Entity<ServicePlan>(e =>
+            {
+                e.ToTable("ServicePlans");
+                e.HasIndex(x => x.Code).IsUnique();
+                e.Property(x => x.Price).HasColumnType("decimal(18,0)").HasPrecision(18, 0);
+            });
+
+            b.Entity<PaymentOrder>(e =>
+            {
+                e.ToTable("PaymentOrders");
+                e.HasIndex(x => x.OrderCode).IsUnique();
+                e.HasIndex(x => new { x.CompanyId, x.CreatedAt });
+                e.Property(x => x.Amount).HasColumnType("decimal(18,0)").HasPrecision(18, 0);
+                e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+
+                e.HasOne(x => x.Company)
+                 .WithMany(c => c.PaymentOrders)
+                 .HasForeignKey(x => x.CompanyId)
+                 .OnDelete(DeleteBehavior.Restrict);
+
+                e.HasOne(x => x.ServicePlan)
+                 .WithMany()
+                 .HasForeignKey(x => x.ServicePlanId)
+                 .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            b.Entity<CompanySubscription>(e =>
+            {
+                e.ToTable("CompanySubscriptions");
+                e.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+                e.HasIndex(x => new { x.CompanyId, x.Status, x.EndDate });
+
+                e.HasOne(x => x.Company)
+                 .WithMany(c => c.Subscriptions)
+                 .HasForeignKey(x => x.CompanyId)
+                 .OnDelete(DeleteBehavior.Restrict);
+
+                e.HasOne(x => x.ServicePlan)
+                 .WithMany()
+                 .HasForeignKey(x => x.ServicePlanId)
+                 .OnDelete(DeleteBehavior.Restrict);
+
+                e.HasOne(x => x.PaymentOrder)
+                 .WithMany()
+                 .HasForeignKey(x => x.PaymentOrderId)
+                 .OnDelete(DeleteBehavior.SetNull);
+            });
+
+            b.Entity<CvUnlock>(e =>
+            {
+                e.ToTable("CvUnlocks");
+                e.HasIndex(x => new { x.CompanyId, x.CandidateCvId }).IsUnique();
+
+                e.HasOne(x => x.Company)
+                 .WithMany(c => c.CvUnlocks)
+                 .HasForeignKey(x => x.CompanyId)
+                 .OnDelete(DeleteBehavior.Restrict);
+
+                e.HasOne(x => x.CandidateCv)
+                 .WithMany()
+                 .HasForeignKey(x => x.CandidateCvId)
+                 .OnDelete(DeleteBehavior.Cascade);
+
+                e.HasOne(x => x.CompanySubscription)
+                 .WithMany()
+                 .HasForeignKey(x => x.CompanySubscriptionId)
+                 .OnDelete(DeleteBehavior.SetNull);
             });
         }
     }

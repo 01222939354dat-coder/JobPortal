@@ -1,0 +1,95 @@
+@model JobPortal.Models.PaymentOrder
+@{
+    ViewData["Title"] = "Hóa đơn " + Model.OrderCode;
+}
+
+<div class="container py-4" style="max-width: 760px;">
+    <div class="d-flex justify-content-between align-items-center mb-3 no-print">
+        <a asp-action="@(User.IsInRole("Admin") ? "Payments" : "History")"
+           asp-controller="@(User.IsInRole("Admin") ? "Admin" : "Billing")"
+           class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i>Quay lại
+        </a>
+        <button type="button" class="btn btn-teal btn-sm" onclick="window.print()">
+            <i class="bi bi-printer me-1"></i>In hóa đơn / Lưu PDF
+        </button>
+    </div>
+
+    <div class="card-custom p-4 p-md-5 bg-white">
+        <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-4">
+            <div>
+                <h4 class="fw-bold mb-1" style="color: #0e6b5e;">JOBPORTAL STU</h4>
+                <div class="small text-muted">Cổng Tuyển dụng &amp; Việc làm — 180 Cao Lỗ, Q.8, TP.HCM</div>
+            </div>
+            <div class="text-end">
+                <div class="fw-bold fs-5">HÓA ĐƠN DỊCH VỤ</div>
+                <div class="small text-muted">Mã đơn: <strong>@Model.OrderCode</strong></div>
+                <div class="small text-muted">Ngày lập: @Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</div>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4 small">
+            <div class="col-md-6">
+                <div class="text-muted text-uppercase fw-semibold mb-1">Khách hàng (Doanh nghiệp)</div>
+                <div class="fw-bold fs-6">@Model.Company?.Name</div>
+                <div>@Model.Company?.Address</div>
+                <div>Email: @Model.Company?.User?.Email</div>
+            </div>
+            <div class="col-md-6 text-md-end">
+                <div class="text-muted text-uppercase fw-semibold mb-1">Thanh toán</div>
+                <div>Phương thức: <strong>@Model.PaymentMethod</strong></div>
+                <div>Nội dung CK: <code>@Model.TransferContent</code></div>
+                <div>
+                    Trạng thái:
+                    <strong>
+                        @(Model.Status switch
+                        {
+                            PaymentOrderStatus.Paid => "ĐÃ THANH TOÁN",
+                            PaymentOrderStatus.WaitingConfirm => "CHỜ XÁC NHẬN",
+                            PaymentOrderStatus.Pending => "CHỜ CHUYỂN KHOẢN",
+                            PaymentOrderStatus.Rejected => "BỊ TỪ CHỐI",
+                            _ => "ĐÃ HỦY"
+                        })
+                    </strong>
+                </div>
+            </div>
+        </div>
+
+        <table class="table table-bordered mb-4">
+            <thead class="table-light">
+                <tr>
+                    <th>Dịch vụ</th>
+                    <th class="text-center">Thời hạn</th>
+                    <th class="text-end">Thành tiền</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>
+                        <div class="fw-semibold">@Model.ServicePlan?.Name</div>
+                        <div class="small text-muted">@Model.ServicePlan?.Description</div>
+                    </td>
+                    <td class="text-center">@(Model.ServicePlan?.DurationDays ?? 30) ngày</td>
+                    <td class="text-end fw-bold">@Model.Amount.ToString("N0") VNĐ</td>
+                </tr>
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th colspan="2" class="text-end">Tổng cộng:</th>
+                    <th class="text-end fs-5 text-amber">@Model.Amount.ToString("N0") VNĐ</th>
+                </tr>
+            </tfoot>
+        </table>
+
+        @if (Model.PaidAt != null)
+        {
+            <div class="small text-success fw-semibold">
+                <i class="bi bi-patch-check-fill me-1"></i>Đã xác nhận thanh toán lúc @Model.PaidAt.Value.ToString("dd/MM/yyyy HH:mm")
+            </div>
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.AdminNote))
+        {
+            <div class="small text-muted mt-1">Ghi chú: @Model.AdminNote</div>
+        }
+    </div>
+</div>

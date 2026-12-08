@@ -14,15 +14,18 @@ namespace JobPortal.Controllers
         private readonly JobPortalContext _db;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly GeminiService _gemini;
+        private readonly SubscriptionService _subscriptions;
 
         public AiController(
             JobPortalContext db,
             UserManager<ApplicationUser> userManager,
-            GeminiService gemini)
+            GeminiService gemini,
+            SubscriptionService subscriptions)
         {
             _db = db;
             _userManager = userManager;
             _gemini = gemini;
+            _subscriptions = subscriptions;
         }
 
         [HttpGet]
@@ -146,6 +149,18 @@ namespace JobPortal.Controllers
                 return Forbid();
             }
 
+            var quota = await _subscriptions.GetQuotaAsync(app.Job.Company.Id);
+            if (!quota.CanUseAi)
+            {
+                return Ok(new
+                {
+                    success = false,
+                    requireUpgrade = true,
+                    remainingAi = 0,
+                    error = $"Bạn đã dùng hết {quota.MaxAiUses} lượt AI HR của {quota.Plan.Name}. Vui lòng nâng cấp gói Pro hoặc Enterprise."
+                });
+            }
+
             if (app.CandidateCv == null || app.CandidateCv.IsUploadedFile)
             {
                 return Ok(new
@@ -161,7 +176,8 @@ namespace JobPortal.Controllers
                 return Ok(new { success = false, error = result.Error });
             }
 
-            return Ok(new { success = true, data = result.Data });
+            var updatedQuota = await _subscriptions.ConsumeAiUseAsync(app.Job.Company.Id);
+            return Ok(new { success = true, data = result.Data, remainingAi = updatedQuota.RemainingAiUses });
         }
 
         // 4. AI hỗ trợ Nhà tuyển dụng tạo nhanh Mô tả & Yêu cầu công việc (JD)
@@ -175,13 +191,33 @@ namespace JobPortal.Controllers
                 return BadRequest(new { success = false, error = "Vui lòng nhập Tiêu đề công việc trước khi nhờ AI tạo JD." });
             }
 
+            string uid = _userManager.GetUserId(User)!;
+            var company = await _db.Companies.FirstOrDefaultAsync(c => c.UserId == uid);
+            if (company == null)
+            {
+                return Ok(new { success = false, error = "Vui lòng hoàn tất hồ sơ công ty trước khi sử dụng AI HR." });
+            }
+
+            var quota = await _subscriptions.GetQuotaAsync(company.Id);
+            if (!quota.CanUseAi)
+            {
+                return Ok(new
+                {
+                    success = false,
+                    requireUpgrade = true,
+                    remainingAi = 0,
+                    error = $"Bạn đã dùng hết {quota.MaxAiUses} lượt AI HR của {quota.Plan.Name}. Vui lòng nâng cấp gói Pro hoặc Enterprise."
+                });
+            }
+
             var result = await _gemini.GenerateJobDescriptionAsync(req);
             if (!result.Success)
             {
                 return Ok(new { success = false, error = result.Error });
             }
 
-            return Ok(new { success = true, data = result.Data });
+            var updatedQuota = await _subscriptions.ConsumeAiUseAsync(company.Id);
+            return Ok(new { success = true, data = result.Data, remainingAi = updatedQuota.RemainingAiUses });
         }
 
         // 4. AI Trợ lý tư vấn tìm việc (widget chat nổi toàn trang)

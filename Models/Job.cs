@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace JobPortal.Models
 {
@@ -44,6 +45,14 @@ namespace JobPortal.Models
         public string? RejectReason { get; set; }
 
         public bool IsDeleted { get; set; }
+        public bool IsFeatured { get; set; }
+        public DateTime? FeaturedUntil { get; set; }
+        public bool IsUrgent { get; set; }
+        public bool IsPriorityReview { get; set; }
+
+        [NotMapped]
+        public bool IsCurrentlyFeatured => IsFeatured && FeaturedUntil.HasValue && FeaturedUntil.Value >= DateTime.Now;
+
         public DateTime CreatedAt { get; set; } = DateTime.Now;
         public DateTime UpdatedAt { get; set; } = DateTime.Now;
 

@@ -15,8 +15,14 @@
     <div class="row g-4">
         <div class="col-lg-8">
             <div class="card-custom p-4">
-                    <div class="d-flex justify-content-between align-items-start mb-2">
-                        <h4 class="fw-bold mb-0">@Model.Title</h4>
+                    <div class="d-flex justify-content-between align-items-start mb-2 gap-2">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <h4 class="fw-bold mb-0">@Model.Title</h4>
+                            @if (Model.IsPriorityReview)
+                            {
+                                <span class="badge badge-priority">Ưu tiên duyệt (Pro/Enterprise)</span>
+                            }
+                        </div>
                         @if (Model.Status == JobStatus.Pending)
                         {
                             <span class="badge bg-warning text-dark">Chờ duyệt</span>

@@ -1,5 +1,6 @@
 ﻿using JobPortal.Models;
 using JobPortal.Services;
+using JobPortal.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -14,12 +15,21 @@ namespace JobPortal.Controllers
         private readonly JobPortalContext _db;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly FileStorageService _files;
+        private readonly SubscriptionService _subscriptions;
+        private readonly CvPdfService _pdf;
 
-        public EmployerController(JobPortalContext db, UserManager<ApplicationUser> userManager, FileStorageService files)
+        public EmployerController(
+            JobPortalContext db,
+            UserManager<ApplicationUser> userManager,
+            FileStorageService files,
+            SubscriptionService subscriptions,
+            CvPdfService pdf)
         {
             _db = db;
             _userManager = userManager;
             _files = files;
+            _subscriptions = subscriptions;
+            _pdf = pdf;
         }
 
         private string GetCurrentUserId()
@@ -137,6 +147,7 @@ namespace JobPortal.Controllers
                 .ToListAsync();
 
             ViewBag.CompanyName = company.Name;
+            ViewBag.Quota = await _subscriptions.GetQuotaAsync(company.Id);
             return View(jobs);
         }
 
@@ -151,6 +162,7 @@ namespace JobPortal.Controllers
                 return RedirectToAction("Profile");
             }
 
+            ViewBag.Quota = await _subscriptions.GetQuotaAsync(company.Id);
             await LoadDropdownsAsync();
             return View("JobForm", new Job());
         }
@@ -166,9 +178,17 @@ namespace JobPortal.Controllers
                 return RedirectToAction("Profile");
             }
 
+            var quota = await _subscriptions.GetQuotaAsync(company.Id);
+            if (!quota.CanPostJob)
+            {
+                TempData["Error"] = $"Gói {quota.Plan.Name} chỉ cho phép tối đa {quota.MaxActiveJobs} tin đang mở/chờ duyệt. Vui lòng nâng cấp gói hoặc đóng bớt tin cũ.";
+                return RedirectToAction("Plans", "Billing");
+            }
+
             ValidateJob(job);
             if (!ModelState.IsValid)
             {
+                ViewBag.Quota = quota;
                 await LoadDropdownsAsync(job.CategoryId, job.LocationId);
                 return View("JobForm", job);
             }
@@ -180,13 +200,16 @@ namespace JobPortal.Controllers
             job.Deadline = job.Deadline.Date.AddHours(23).AddMinutes(59);
             job.Status = JobStatus.Pending;
             job.IsDeleted = false;
+            job.IsPriorityReview = quota.PriorityApproval;
             job.CreatedAt = DateTime.Now;
             job.UpdatedAt = DateTime.Now;
 
             _db.Jobs.Add(job);
             await _db.SaveChangesAsync();
 
-            TempData["Success"] = "Đăng tin thành công! Tin đang chờ Admin kiểm duyệt.";
+            TempData["Success"] = quota.PriorityApproval
+                ? "Đăng tin thành công! Tin của bạn được gắn nhãn Ưu tiên kiểm duyệt."
+                : "Đăng tin thành công! Tin đang chờ Admin kiểm duyệt.";
             return RedirectToAction("Jobs");
         }
 
@@ -217,6 +240,7 @@ namespace JobPortal.Controllers
                 return RedirectToAction("Jobs");
             }
 
+            ViewBag.Quota = await _subscriptions.GetQuotaAsync(company.Id);
             await LoadDropdownsAsync(job.CategoryId, job.LocationId);
             return View("JobForm", job);
         }
@@ -249,9 +273,17 @@ namespace JobPortal.Controllers
                 return RedirectToAction("Jobs");
             }
 
+            var quota = await _subscriptions.GetQuotaAsync(company.Id);
+            if (job.Status == JobStatus.Rejected && !quota.CanPostJob)
+            {
+                TempData["Error"] = $"Bạn đang đạt giới hạn {quota.MaxActiveJobs} tin hoạt động của {quota.Plan.Name}. Vui lòng nâng cấp gói hoặc đóng bớt tin cũ trước khi gửi duyệt lại.";
+                return RedirectToAction("Plans", "Billing");
+            }
+
             ValidateJob(input);
             if (!ModelState.IsValid)
             {
+                ViewBag.Quota = quota;
                 await LoadDropdownsAsync(input.CategoryId, input.LocationId);
                 input.Id = id;
                 input.Status = job.Status;
@@ -272,6 +304,7 @@ namespace JobPortal.Controllers
             {
                 job.Status = JobStatus.Pending;
                 job.RejectReason = null;
+                job.IsPriorityReview = quota.PriorityApproval;
             }
 
             job.UpdatedAt = DateTime.Now;
@@ -279,6 +312,174 @@ namespace JobPortal.Controllers
 
             TempData["Success"] = "Cập nhật tin thành công! Tin sẽ được Admin duyệt lại.";
             return RedirectToAction("Jobs");
+        }
+
+        // Đẩy tin nổi bật (ghim đầu trang chủ/danh sách) bằng lượt của gói dịch vụ
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> BoostJob(int id, bool isUrgent = false)
+        {
+            var company = await GetMyCompanyAsync();
+            if (company == null)
+            {
+                return RedirectToAction("Profile");
+            }
+
+            var (success, message) = await _subscriptions.FeatureJobAsync(company.Id, id, isUrgent);
+            TempData[success ? "Success" : "Error"] = message;
+            return RedirectToAction("Jobs");
+        }
+
+        // Kho tìm kiếm CV ứng viên công khai (ẩn thông tin liên hệ trước khi mở khóa)
+        [HttpGet]
+        public async Task<IActionResult> Candidates(string? keyword, bool onlyUnlocked = false)
+        {
+            var company = await GetMyCompanyAsync();
+            if (company == null)
+            {
+                TempData["Info"] = "Vui lòng hoàn tất hồ sơ công ty trước khi tìm kiếm ứng viên.";
+                return RedirectToAction("Profile");
+            }
+
+            var quota = await _subscriptions.GetQuotaAsync(company.Id);
+            var unlockedIds = (await _db.CvUnlocks
+                .Where(u => u.CompanyId == company.Id)
+                .Select(u => u.CandidateCvId)
+                .ToListAsync()).ToHashSet();
+
+            var query = _db.CandidateCvs.AsQueryable();
+            if (onlyUnlocked)
+            {
+                query = query.Where(c => unlockedIds.Contains(c.Id));
+            }
+            else
+            {
+                query = query.Where(c => c.IsPublic || unlockedIds.Contains(c.Id));
+            }
+
+            if (!string.IsNullOrWhiteSpace(keyword))
+            {
+                string kw = keyword.Trim().ToLower();
+                query = query.Where(c =>
+                    (c.JobPosition != null && c.JobPosition.ToLower().Contains(kw)) ||
+                    (c.Skills != null && c.Skills.ToLower().Contains(kw)) ||
+                    (c.Summary != null && c.Summary.ToLower().Contains(kw)) ||
+                    (c.Experience != null && c.Experience.ToLower().Contains(kw)) ||
+                    (c.Education != null && c.Education.ToLower().Contains(kw)) ||
+                    (c.Address != null && c.Address.ToLower().Contains(kw)) ||
+                    c.Title.ToLower().Contains(kw));
+            }
+
+            var cvs = await query
+                .OrderByDescending(c => c.UpdatedAt)
+                .Take(60)
+                .ToListAsync();
+
+            var vm = new EmployerCandidatesViewModel
+            {
+                Keyword = keyword,
+                OnlyUnlocked = onlyUnlocked,
+                Quota = quota,
+                Items = cvs.Select(c =>
+                {
+                    bool unlocked = unlockedIds.Contains(c.Id);
+                    return new CandidateSearchItem
+                    {
+                        CvId = c.Id,
+                        DisplayName = unlocked ? c.FullName : SubscriptionService.MaskName(c.FullName),
+                        JobPosition = c.JobPosition,
+                        Address = c.Address,
+                        SkillsPreview = c.Skills,
+                        SummaryPreview = c.Summary,
+                        IsUploadedFile = c.IsUploadedFile,
+                        UpdatedAt = c.UpdatedAt,
+                        IsUnlocked = unlocked,
+                        MaskedEmail = SubscriptionService.MaskEmail(c.Email),
+                        MaskedPhone = SubscriptionService.MaskPhone(c.Phone),
+                        FullEmail = unlocked ? c.Email : null,
+                        FullPhone = unlocked ? c.Phone : null
+                    };
+                }).ToList()
+            };
+
+            return View(vm);
+        }
+
+        // Mở khóa CV ứng viên để xem thông tin liên hệ
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UnlockCv(int id)
+        {
+            var company = await GetMyCompanyAsync();
+            if (company == null)
+            {
+                return RedirectToAction("Profile");
+            }
+
+            var (success, message) = await _subscriptions.UnlockCvAsync(company.Id, id);
+            if (!success)
+            {
+                TempData["Error"] = message;
+                return RedirectToAction("Candidates");
+            }
+
+            TempData["Success"] = message;
+            return RedirectToAction("CandidateCv", new { id = id });
+        }
+
+        // Xem chi tiết hồ sơ CV ứng viên đã mở khóa
+        [HttpGet]
+        public async Task<IActionResult> CandidateCv(int id)
+        {
+            var company = await GetMyCompanyAsync();
+            if (company == null) return RedirectToAction("Profile");
+
+            bool unlocked = await _db.CvUnlocks.AnyAsync(u => u.CompanyId == company.Id && u.CandidateCvId == id);
+            if (!unlocked)
+            {
+                TempData["Error"] = "Bạn cần mở khóa CV này trước khi xem thông tin chi tiết và liên hệ.";
+                return RedirectToAction("Candidates");
+            }
+
+            var cv = await _db.CandidateCvs.FirstOrDefaultAsync(c => c.Id == id);
+            if (cv == null) return NotFound();
+
+            return View(cv);
+        }
+
+        // Tải file PDF / file CV đã upload của ứng viên đã mở khóa
+        [HttpGet]
+        public async Task<IActionResult> DownloadCandidateCv(int id)
+        {
+            var company = await GetMyCompanyAsync();
+            if (company == null) return RedirectToAction("Profile");
+
+            bool unlocked = await _db.CvUnlocks.AnyAsync(u => u.CompanyId == company.Id && u.CandidateCvId == id);
+            if (!unlocked)
+            {
+                return Forbid();
+            }
+
+            var cv = await _db.CandidateCvs.FirstOrDefaultAsync(c => c.Id == id);
+            if (cv == null) return NotFound();
+
+            if (cv.IsUploadedFile)
+            {
+                string path = _files.CvPath(cv.UploadedStoredFileName!);
+                if (!System.IO.File.Exists(path))
+                {
+                    TempData["Error"] = "File CV không còn tồn tại trên máy chủ.";
+                    return RedirectToAction("CandidateCv", new { id = id });
+                }
+                string origName = cv.UploadedOriginalFileName ?? _files.SanitizePdfFileName(cv.Title);
+                string contentType = _files.GetContentType(origName);
+                return PhysicalFile(path, contentType, origName);
+            }
+
+            string? avatarDiskPath = _files.AvatarDiskPath(cv.AvatarPath);
+            byte[] pdfBytes = _pdf.GeneratePdf(cv, null, avatarDiskPath);
+            string fileName = _files.SanitizePdfFileName(cv.FullName + "_" + cv.Title);
+            return File(pdfBytes, "application/pdf", fileName);
         }
 
         // Đóng tin tuyển dụng để ngừng nhận hồ sơ
@@ -374,6 +575,7 @@ namespace JobPortal.Controllers
                 .ToListAsync();
 
             ViewBag.Job = job;
+            ViewBag.Quota = await _subscriptions.GetQuotaAsync(company.Id);
             ViewBag.TotalCount = allApps.Count;
             ViewBag.SubmittedCount = allApps.Count(a => a.Status == ApplicationStatus.Submitted);
             ViewBag.ViewedCount = allApps.Count(a => a.Status == ApplicationStatus.Viewed);

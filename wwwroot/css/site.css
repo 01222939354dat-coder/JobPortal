@@ -942,3 +942,64 @@ textarea:focus-visible {
     align-items: center;
     gap: 16px;
 }
+
+/* Gói dịch vụ doanh nghiệp & tin nổi bật */
+.job-row-card.job-featured {
+    border-left: 4px solid var(--amber-main);
+    background-color: #fffdf7;
+    box-shadow: 0 3px 12px rgba(224, 122, 47, 0.12);
+}
+
+.badge-featured {
+    background-color: #fff3cd;
+    color: #7c4a03;
+    border: 1px solid #f0c36d;
+    font-weight: 600;
+}
+
+.badge-urgent {
+    background-color: #fde8e8;
+    color: #9b1c1c;
+    border: 1px solid #f8b4b4;
+    font-weight: 600;
+}
+
+.badge-priority {
+    background-color: #e7f3f1;
+    color: #0a544a;
+    border: 1px solid #9fd3cb;
+    font-weight: 600;
+}
+
+.pricing-card {
+    background: #ffffff;
+    border: 1px solid var(--border-light);
+    border-radius: 10px;
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.pricing-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 22px rgba(14, 107, 94, 0.10);
+}
+
+.pricing-card-popular {
+    border: 2px solid var(--amber-main);
+    box-shadow: 0 6px 20px rgba(224, 122, 47, 0.15);
+}
+
+.quota-bar {
+    height: 7px;
+    border-radius: 999px;
+    background-color: #e9ecef;
+    overflow: hidden;
+}
+
+@media print {
+    .topbar-info, header, footer, .ai-chat-root, .no-print {
+        display: none !important;
+    }
+    body {
+        background: #ffffff !important;
+    }
+}

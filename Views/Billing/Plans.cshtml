@@ -1,0 +1,171 @@
+@model JobPortal.ViewModels.PlansPageViewModel
+@{
+    ViewData["Title"] = "Gói dịch vụ Doanh nghiệp";
+    var quota = Model.CurrentQuota;
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div class="page-title mb-0">
+            <h3 class="mb-0">Gói dịch vụ Doanh nghiệp</h3>
+            <div class="small text-muted">Nâng cấp gói để mở rộng hạn mức đăng tin, đẩy top nổi bật, tìm kiếm kho CV và sử dụng AI HR</div>
+        </div>
+        @if (User.IsInRole("Employer"))
+        {
+            <a asp-action="History" class="btn btn-outline-teal">
+                <i class="bi bi-receipt me-1"></i>Lịch sử gói &amp; Hóa đơn
+            </a>
+        }
+    </div>
+
+    @if (Model.PendingOrder != null)
+    {
+        <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <div>
+                <i class="bi bi-clock-history me-1"></i>
+                Bạn đang có đơn hàng <strong>@Model.PendingOrder.OrderCode</strong> (@Model.PendingOrder.ServicePlan?.Name —
+                @Model.PendingOrder.Amount.ToString("N0") VNĐ) ở trạng thái
+                <strong>@(Model.PendingOrder.Status == PaymentOrderStatus.WaitingConfirm ? "Chờ Admin xác nhận" : "Chờ chuyển khoản")</strong>.
+            </div>
+            <a asp-action="Checkout" asp-route-id="@Model.PendingOrder.Id" class="btn btn-sm btn-amber">
+                Xem chi tiết thanh toán
+            </a>
+        </div>
+    }
+
+    @if (quota != null)
+    {
+        <div class="card-custom p-4 mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <span class="text-muted small text-uppercase fw-semibold d-block">Gói hiện tại của bạn</span>
+                    <h4 class="fw-bold mb-0" style="color: #0e6b5e;">
+                        @quota.Plan.Name
+                        @if (quota.ExpiresAt != null)
+                        {
+                            <span class="badge bg-warning text-dark fs-6 ms-2">Hết hạn: @quota.ExpiresAt.Value.ToString("dd/MM/yyyy")</span>
+                        }
+                    </h4>
+                </div>
+                <span class="badge @(quota.PriorityApproval ? "badge-priority" : "bg-light text-muted border") px-3 py-2">
+                    <i class="bi bi-lightning-charge me-1"></i>@(quota.PriorityApproval ? "Có ưu tiên duyệt tin" : "Duyệt tin tiêu chuẩn")
+                </span>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <div class="border rounded p-3 bg-light h-100">
+                        <div class="small text-muted">Tin đang mở / chờ duyệt</div>
+                        <div class="fw-bold fs-5">@quota.ActiveJobCount / @(quota.MaxActiveJobs?.ToString() ?? "∞")</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="border rounded p-3 bg-light h-100">
+                        <div class="small text-muted">Tin nổi bật còn lại</div>
+                        <div class="fw-bold fs-5">@quota.RemainingFeaturedJobs / @quota.MaxFeaturedJobs</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="border rounded p-3 bg-light h-100">
+                        <div class="small text-muted">Mở khóa CV còn lại</div>
+                        <div class="fw-bold fs-5">@(quota.MaxCvUnlocks == null ? "Không giới hạn" : $"{quota.RemainingCvUnlocks} / {quota.MaxCvUnlocks}")</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="border rounded p-3 bg-light h-100">
+                        <div class="small text-muted">Lượt AI HR còn lại</div>
+                        <div class="fw-bold fs-5">@(quota.MaxAiUses == null ? "Không giới hạn" : $"{quota.RemainingAiUses} / {quota.MaxAiUses}")</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="row g-4 mb-4">
+        @foreach (var plan in Model.Plans)
+        {
+            bool isPro = plan.Code == "PRO";
+            bool isCurrent = quota != null && quota.Plan.Code == plan.Code;
+
+            <div class="col-lg-4">
+                <div class="pricing-card @(isPro ? "pricing-card-popular" : "") p-4 h-100 d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h4 class="fw-bold mb-0" style="color: #0e6b5e;">@plan.Name</h4>
+                        @if (isPro)
+                        {
+                            <span class="badge bg-warning text-dark">Phổ biến nhất</span>
+                        }
+                        else if (isCurrent)
+                        {
+                            <span class="badge bg-success">Đang sử dụng</span>
+                        }
+                    </div>
+                    <p class="small text-muted mb-3">@plan.Description</p>
+
+                    <div class="mb-3 pb-3 border-bottom">
+                        @if (plan.Price <= 0)
+                        {
+                            <span class="fs-2 fw-bold text-dark">0 đ</span>
+                            <span class="text-muted small">/ vĩnh viễn</span>
+                        }
+                        else
+                        {
+                            <span class="fs-2 fw-bold text-amber">@plan.Price.ToString("N0") đ</span>
+                            <span class="text-muted small">/ @plan.DurationDays ngày</span>
+                        }
+                    </div>
+
+                    <ul class="list-unstyled small d-flex flex-column gap-2 mb-4 flex-grow-1">
+                        <li>
+                            <i class="bi bi-check-circle-fill text-success me-2"></i>
+                            Tin đang mở tối đa: <strong>@(plan.MaxActiveJobs?.ToString() ?? "Không giới hạn")</strong>
+                        </li>
+                        <li>
+                            <i class="bi @(plan.MaxFeaturedJobs > 0 ? "bi-check-circle-fill text-success" : "bi-dash-circle text-muted") me-2"></i>
+                            Đẩy tin nổi bật: <strong>@(plan.MaxFeaturedJobs > 0 ? $"{plan.MaxFeaturedJobs} tin ({plan.FeaturedDays} ngày/tin)" : "Không hỗ trợ")</strong>
+                        </li>
+                        <li>
+                            <i class="bi @(plan.MaxCvUnlocks == null || plan.MaxCvUnlocks > 0 ? "bi-check-circle-fill text-success" : "bi-dash-circle text-muted") me-2"></i>
+                            Mở khóa kho CV ứng viên:
+                            <strong>@(plan.MaxCvUnlocks == null ? "Không giới hạn" : (plan.MaxCvUnlocks > 0 ? $"{plan.MaxCvUnlocks} CV / kỳ" : "Không hỗ trợ"))</strong>
+                        </li>
+                        <li>
+                            <i class="bi bi-check-circle-fill text-success me-2"></i>
+                            Trợ lý AI HR (tạo JD &amp; sàng lọc CV):
+                            <strong>@(plan.MaxAiUses == null ? "Không giới hạn" : $"{plan.MaxAiUses} lượt")</strong>
+                        </li>
+                        <li>
+                            <i class="bi @(plan.PriorityApproval ? "bi-check-circle-fill text-success" : "bi-dash-circle text-muted") me-2"></i>
+                            Ưu tiên kiểm duyệt tin: <strong>@(plan.PriorityApproval ? "Có (lên đầu hàng đợi)" : "Tiêu chuẩn")</strong>
+                        </li>
+                    </ul>
+
+                    <div class="mt-auto">
+                        @if (User.IsInRole("Employer"))
+                        {
+                            if (plan.Price <= 0)
+                            {
+                                <button type="button" class="btn btn-outline-secondary w-100" disabled>Gói mặc định</button>
+                            }
+                            else
+                            {
+                                <form asp-action="Subscribe" method="post">
+                                    <input type="hidden" name="planId" value="@plan.Id" />
+                                    <button type="submit" class="btn @(isPro ? "btn-amber" : "btn-teal") w-100 fw-semibold">
+                                        <i class="bi bi-bag-check me-1"></i>@(isCurrent ? "Gia hạn gói này" : $"Đăng ký {plan.Name}")
+                                    </button>
+                                </form>
+                            }
+                        }
+                        else if (User.Identity == null || !User.Identity.IsAuthenticated)
+                        {
+                            <a asp-controller="Account" asp-action="Register" class="btn btn-outline-teal w-100">
+                                Đăng ký tài khoản Doanh nghiệp
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>

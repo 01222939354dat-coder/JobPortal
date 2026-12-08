@@ -47,6 +47,7 @@ namespace JobPortal.Data
                     else
                     {
                         await EnsureCandidateCvSchemaSqlAsync(db);
+                        await EnsureEnterpriseBillingSchemaSqlAsync(db);
                     }
                 }
             }
@@ -496,6 +497,327 @@ namespace JobPortal.Data
                 });
                 await db.SaveChangesAsync();
             }
+
+            await SeedEnterpriseBillingAsync(db);
+        }
+
+        private static async Task SeedEnterpriseBillingAsync(JobPortalContext db)
+        {
+            // 7. Tạo 3 gói dịch vụ mặc định (Free / Pro / Enterprise)
+            if (!await db.ServicePlans.AnyAsync())
+            {
+                db.ServicePlans.AddRange(
+                    new ServicePlan
+                    {
+                        Code = "FREE",
+                        Name = "Gói Miễn phí",
+                        Description = "Phù hợp doanh nghiệp nhỏ mới bắt đầu đăng tin tuyển dụng cơ bản.",
+                        Price = 0,
+                        DurationDays = 30,
+                        MaxActiveJobs = 2,
+                        MaxFeaturedJobs = 0,
+                        FeaturedDays = 0,
+                        MaxCvUnlocks = 0,
+                        MaxAiUses = 2,
+                        PriorityApproval = false,
+                        IsActive = true,
+                        DisplayOrder = 1
+                    },
+                    new ServicePlan
+                    {
+                        Code = "PRO",
+                        Name = "Gói Pro",
+                        Description = "Tăng tốc tuyển dụng với tin nổi bật ghim đầu trang, mở khóa kho CV và trợ lý AI HR.",
+                        Price = 499000,
+                        DurationDays = 30,
+                        MaxActiveJobs = 10,
+                        MaxFeaturedJobs = 3,
+                        FeaturedDays = 7,
+                        MaxCvUnlocks = 15,
+                        MaxAiUses = 30,
+                        PriorityApproval = true,
+                        IsActive = true,
+                        DisplayOrder = 2
+                    },
+                    new ServicePlan
+                    {
+                        Code = "ENTERPRISE",
+                        Name = "Gói Enterprise",
+                        Description = "Giải pháp toàn diện không giới hạn tin đăng, mở khóa kho CV và AI HR cho doanh nghiệp.",
+                        Price = 1490000,
+                        DurationDays = 30,
+                        MaxActiveJobs = null,
+                        MaxFeaturedJobs = 15,
+                        FeaturedDays = 14,
+                        MaxCvUnlocks = null,
+                        MaxAiUses = null,
+                        PriorityApproval = true,
+                        IsActive = true,
+                        DisplayOrder = 3
+                    }
+                );
+                await db.SaveChangesAsync();
+            }
+
+            // 8. Seed dữ liệu demo gói dịch vụ, đơn thanh toán & tin nổi bật cho các công ty mẫu
+            if (!await db.PaymentOrders.AnyAsync())
+            {
+                var proPlan = await db.ServicePlans.FirstOrDefaultAsync(p => p.Code == "PRO");
+                var entPlan = await db.ServicePlans.FirstOrDefaultAsync(p => p.Code == "ENTERPRISE");
+                var fpt = await db.Companies.FirstOrDefaultAsync(c => c.Name == "FPT Software Demo");
+                var vina = await db.Companies.FirstOrDefaultAsync(c => c.Name == "VinaTech Solutions");
+
+                if (proPlan != null && fpt != null)
+                {
+                    var now = DateTime.Now;
+                    var paidOrder = new PaymentOrder
+                    {
+                        OrderCode = "JP202612010001",
+                        CompanyId = fpt.Id,
+                        ServicePlanId = proPlan.Id,
+                        Amount = proPlan.Price,
+                        PaymentMethod = "VietQR",
+                        TransferContent = "JP202612010001 PRO",
+                        TransferNote = "CK VCB FPT Software Demo",
+                        Status = PaymentOrderStatus.Paid,
+                        AdminNote = "Đã đối soát giao dịch hợp lệ.",
+                        CreatedAt = now.AddDays(-5),
+                        TransferredAt = now.AddDays(-5),
+                        PaidAt = now.AddDays(-5)
+                    };
+                    db.PaymentOrders.Add(paidOrder);
+                    await db.SaveChangesAsync();
+
+                    if (!await db.CompanySubscriptions.AnyAsync(s => s.CompanyId == fpt.Id && s.Status == SubscriptionStatus.Active))
+                    {
+                        var sub = new CompanySubscription
+                        {
+                            CompanyId = fpt.Id,
+                            ServicePlanId = proPlan.Id,
+                            PaymentOrderId = paidOrder.Id,
+                            StartDate = now.AddDays(-5),
+                            EndDate = now.AddDays(25),
+                            Status = SubscriptionStatus.Active,
+                            MaxActiveJobs = proPlan.MaxActiveJobs,
+                            MaxFeaturedJobs = proPlan.MaxFeaturedJobs,
+                            FeaturedDays = proPlan.FeaturedDays,
+                            MaxCvUnlocks = proPlan.MaxCvUnlocks,
+                            MaxAiUses = proPlan.MaxAiUses,
+                            PriorityApproval = proPlan.PriorityApproval,
+                            FeaturedUsed = 1,
+                            CvUnlocksUsed = 0,
+                            AiUsesUsed = 2,
+                            CreatedAt = now.AddDays(-5)
+                        };
+                        db.CompanySubscriptions.Add(sub);
+
+                        var fptJob = await db.Jobs
+                            .Where(j => j.CompanyId == fpt.Id && j.Status == JobStatus.Approved)
+                            .OrderByDescending(j => j.CreatedAt)
+                            .FirstOrDefaultAsync();
+                        if (fptJob != null)
+                        {
+                            fptJob.IsFeatured = true;
+                            fptJob.IsUrgent = true;
+                            fptJob.IsPriorityReview = true;
+                            fptJob.FeaturedUntil = now.AddDays(10);
+                        }
+                        await db.SaveChangesAsync();
+                    }
+                }
+
+                if (entPlan != null && vina != null)
+                {
+                    var now = DateTime.Now;
+                    db.PaymentOrders.Add(new PaymentOrder
+                    {
+                        OrderCode = "JP202612080002",
+                        CompanyId = vina.Id,
+                        ServicePlanId = entPlan.Id,
+                        Amount = entPlan.Price,
+                        PaymentMethod = "VietQR",
+                        TransferContent = "JP202612080002 ENTERPRISE",
+                        TransferNote = "CK VCB 9823412 - VinaTech",
+                        Status = PaymentOrderStatus.WaitingConfirm,
+                        CreatedAt = now.AddHours(-3),
+                        TransferredAt = now.AddHours(-2)
+                    });
+                    await db.SaveChangesAsync();
+                }
+            }
+
+            // 9. Đảm bảo kho CV công khai có dữ liệu mẫu cho tính năng Tìm ứng viên
+            if (!await db.CandidateCvs.AnyAsync(c => c.IsPublic))
+            {
+                var anCv = await db.CandidateCvs.OrderBy(c => c.Id).FirstOrDefaultAsync();
+                if (anCv != null)
+                {
+                    anCv.IsPublic = true;
+                }
+
+                var cand2 = await db.Users.FirstOrDefaultAsync(u => u.Email == "binh.tran@demo.vn");
+                if (cand2 != null && !await db.CandidateCvs.AnyAsync(c => c.CandidateId == cand2.Id))
+                {
+                    db.CandidateCvs.Add(new CandidateCv
+                    {
+                        CandidateId = cand2.Id,
+                        Title = "CV Frontend ReactJS & UI/UX",
+                        Template = "modern",
+                        FullName = cand2.FullName,
+                        JobPosition = "Lập trình viên Frontend ReactJS / UI Designer",
+                        Email = cand2.Email,
+                        Phone = cand2.PhoneNumber ?? "0912345678",
+                        Address = "Quận 1, TP. Hồ Chí Minh",
+                        PortfolioUrl = "https://github.com/tranthibinh-ui",
+                        Summary = "Lập trình viên Frontend với 1.5 năm kinh nghiệm xây dựng giao diện web Responsive bằng ReactJS, TypeScript và Figma.",
+                        Skills = "- ReactJS, TypeScript, Next.js, HTML5, CSS3, Tailwind CSS, Bootstrap 5\n- Thiết kế UI/UX trên Figma, tối ưu trải nghiệm người dùng",
+                        Education = "Đại học Công Nghệ Sài Gòn (STU) | 2021 - 2025\n- Chuyên ngành: Hệ thống thông tin",
+                        Experience = "Frontend Developer - Studio Web Sáng Tạo (2024 - 2026)\n- Xây dựng trang thương mại điện tử và dashboard quản trị cho 6 khách hàng.",
+                        Projects = "Hệ thống đặt lịch khám bệnh trực tuyến (React + .NET API)",
+                        Languages = "Tiếng Việt, Tiếng Anh giao tiếp tốt",
+                        IsDefault = true,
+                        IsPublic = true,
+                        CreatedAt = DateTime.Now.AddDays(-4),
+                        UpdatedAt = DateTime.Now.AddDays(-1)
+                    });
+                }
+
+                var cand3 = await db.Users.FirstOrDefaultAsync(u => u.Email == "chi.le@demo.vn");
+                if (cand3 != null && !await db.CandidateCvs.AnyAsync(c => c.CandidateId == cand3.Id))
+                {
+                    db.CandidateCvs.Add(new CandidateCv
+                    {
+                        CandidateId = cand3.Id,
+                        Title = "CV Kiểm thử phần mềm (QA / Tester)",
+                        Template = "classic",
+                        FullName = cand3.FullName,
+                        JobPosition = "Kỹ sư kiểm thử phần mềm (QA / QC Tester)",
+                        Email = cand3.Email,
+                        Phone = cand3.PhoneNumber ?? "0923456789",
+                        Address = "Quận Bình Thạnh, TP. Hồ Chí Minh",
+                        Summary = "Ứng viên QA/Tester cẩn trọng, thành thạo viết test case, kiểm thử API với Postman và kiểm thử tự động cơ bản với Playwright.",
+                        Skills = "- Manual Testing, Test Case, Bug Tracking (Jira), SQL Server\n- Postman API Testing, Playwright cơ bản, Kiểm thử hiệu năng JMeter",
+                        Education = "Đại học Công Nghệ Sài Gòn (STU) | 2022 - 2026\n- Chuyên ngành: Công nghệ Phần mềm",
+                        Experience = "QC Intern - Công ty Công nghệ Ánh Dương (05/2025 - 10/2025)\n- Thực hiện regression test và báo cáo hơn 120 lỗi giao diện/nghiệp vụ.",
+                        Languages = "Tiếng Việt, Tiếng Anh (TOEIC 600)",
+                        IsDefault = true,
+                        IsPublic = true,
+                        CreatedAt = DateTime.Now.AddDays(-3),
+                        UpdatedAt = DateTime.Now.AddDays(-1)
+                    });
+                }
+
+                await db.SaveChangesAsync();
+            }
+        }
+
+        private static async Task EnsureEnterpriseBillingSchemaSqlAsync(JobPortalContext db)
+        {
+            const string sql = @"
+IF COL_LENGTH(N'dbo.Companies', N'FreeAiUsesUsed') IS NULL
+    ALTER TABLE dbo.Companies ADD FreeAiUsesUsed INT NOT NULL CONSTRAINT DF_Companies_FreeAiUsesUsed DEFAULT 0;
+IF COL_LENGTH(N'dbo.Jobs', N'IsFeatured') IS NULL
+    ALTER TABLE dbo.Jobs ADD IsFeatured BIT NOT NULL CONSTRAINT DF_Jobs_IsFeatured DEFAULT 0;
+IF COL_LENGTH(N'dbo.Jobs', N'FeaturedUntil') IS NULL
+    ALTER TABLE dbo.Jobs ADD FeaturedUntil DATETIME2 NULL;
+IF COL_LENGTH(N'dbo.Jobs', N'IsUrgent') IS NULL
+    ALTER TABLE dbo.Jobs ADD IsUrgent BIT NOT NULL CONSTRAINT DF_Jobs_IsUrgent DEFAULT 0;
+IF COL_LENGTH(N'dbo.Jobs', N'IsPriorityReview') IS NULL
+    ALTER TABLE dbo.Jobs ADD IsPriorityReview BIT NOT NULL CONSTRAINT DF_Jobs_IsPriorityReview DEFAULT 0;
+IF COL_LENGTH(N'dbo.CandidateCvs', N'IsPublic') IS NULL
+    ALTER TABLE dbo.CandidateCvs ADD IsPublic BIT NOT NULL CONSTRAINT DF_CandidateCvs_IsPublic DEFAULT 0;
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Jobs_IsFeatured_FeaturedUntil' AND object_id = OBJECT_ID(N'dbo.Jobs'))
+    CREATE INDEX IX_Jobs_IsFeatured_FeaturedUntil ON dbo.Jobs(IsFeatured, FeaturedUntil);
+IF OBJECT_ID(N'dbo.ServicePlans') IS NULL
+BEGIN
+    CREATE TABLE dbo.ServicePlans (
+        Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_ServicePlans PRIMARY KEY,
+        Code NVARCHAR(30) NOT NULL,
+        Name NVARCHAR(100) NOT NULL,
+        Description NVARCHAR(500) NULL,
+        Price DECIMAL(18,0) NOT NULL,
+        DurationDays INT NOT NULL CONSTRAINT DF_ServicePlans_DurationDays DEFAULT 30,
+        MaxActiveJobs INT NULL,
+        MaxFeaturedJobs INT NOT NULL CONSTRAINT DF_ServicePlans_MaxFeaturedJobs DEFAULT 0,
+        FeaturedDays INT NOT NULL CONSTRAINT DF_ServicePlans_FeaturedDays DEFAULT 0,
+        MaxCvUnlocks INT NULL,
+        MaxAiUses INT NULL,
+        PriorityApproval BIT NOT NULL CONSTRAINT DF_ServicePlans_PriorityApproval DEFAULT 0,
+        IsActive BIT NOT NULL CONSTRAINT DF_ServicePlans_IsActive DEFAULT 1,
+        DisplayOrder INT NOT NULL CONSTRAINT DF_ServicePlans_DisplayOrder DEFAULT 0
+    );
+END
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ServicePlans_Code' AND object_id = OBJECT_ID(N'dbo.ServicePlans'))
+    CREATE UNIQUE INDEX IX_ServicePlans_Code ON dbo.ServicePlans(Code);
+IF OBJECT_ID(N'dbo.PaymentOrders') IS NULL
+BEGIN
+    CREATE TABLE dbo.PaymentOrders (
+        Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_PaymentOrders PRIMARY KEY,
+        OrderCode NVARCHAR(30) NOT NULL,
+        CompanyId INT NOT NULL,
+        ServicePlanId INT NOT NULL,
+        Amount DECIMAL(18,0) NOT NULL,
+        PaymentMethod NVARCHAR(30) NOT NULL CONSTRAINT DF_PaymentOrders_PaymentMethod DEFAULT N'VietQR',
+        TransferContent NVARCHAR(100) NOT NULL,
+        TransferNote NVARCHAR(300) NULL,
+        Status NVARCHAR(20) NOT NULL CONSTRAINT DF_PaymentOrders_Status DEFAULT N'Pending',
+        AdminNote NVARCHAR(500) NULL,
+        ConfirmedByUserId NVARCHAR(450) NULL,
+        CreatedAt DATETIME2 NOT NULL CONSTRAINT DF_PaymentOrders_CreatedAt DEFAULT GETDATE(),
+        TransferredAt DATETIME2 NULL,
+        PaidAt DATETIME2 NULL,
+        CONSTRAINT FK_PaymentOrders_Companies FOREIGN KEY (CompanyId) REFERENCES dbo.Companies(Id) ON DELETE NO ACTION,
+        CONSTRAINT FK_PaymentOrders_ServicePlans FOREIGN KEY (ServicePlanId) REFERENCES dbo.ServicePlans(Id) ON DELETE NO ACTION
+    );
+END
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_PaymentOrders_OrderCode' AND object_id = OBJECT_ID(N'dbo.PaymentOrders'))
+    CREATE UNIQUE INDEX IX_PaymentOrders_OrderCode ON dbo.PaymentOrders(OrderCode);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_PaymentOrders_CompanyId_CreatedAt' AND object_id = OBJECT_ID(N'dbo.PaymentOrders'))
+    CREATE INDEX IX_PaymentOrders_CompanyId_CreatedAt ON dbo.PaymentOrders(CompanyId, CreatedAt);
+IF OBJECT_ID(N'dbo.CompanySubscriptions') IS NULL
+BEGIN
+    CREATE TABLE dbo.CompanySubscriptions (
+        Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_CompanySubscriptions PRIMARY KEY,
+        CompanyId INT NOT NULL,
+        ServicePlanId INT NOT NULL,
+        PaymentOrderId INT NULL,
+        StartDate DATETIME2 NOT NULL,
+        EndDate DATETIME2 NOT NULL,
+        Status NVARCHAR(20) NOT NULL CONSTRAINT DF_CompanySubscriptions_Status DEFAULT N'Active',
+        MaxActiveJobs INT NULL,
+        MaxFeaturedJobs INT NOT NULL CONSTRAINT DF_CompanySubscriptions_MaxFeaturedJobs DEFAULT 0,
+        FeaturedDays INT NOT NULL CONSTRAINT DF_CompanySubscriptions_FeaturedDays DEFAULT 0,
+        MaxCvUnlocks INT NULL,
+        MaxAiUses INT NULL,
+        PriorityApproval BIT NOT NULL CONSTRAINT DF_CompanySubscriptions_PriorityApproval DEFAULT 0,
+        FeaturedUsed INT NOT NULL CONSTRAINT DF_CompanySubscriptions_FeaturedUsed DEFAULT 0,
+        CvUnlocksUsed INT NOT NULL CONSTRAINT DF_CompanySubscriptions_CvUnlocksUsed DEFAULT 0,
+        AiUsesUsed INT NOT NULL CONSTRAINT DF_CompanySubscriptions_AiUsesUsed DEFAULT 0,
+        CreatedAt DATETIME2 NOT NULL CONSTRAINT DF_CompanySubscriptions_CreatedAt DEFAULT GETDATE(),
+        CONSTRAINT FK_CompanySubscriptions_Companies FOREIGN KEY (CompanyId) REFERENCES dbo.Companies(Id) ON DELETE NO ACTION,
+        CONSTRAINT FK_CompanySubscriptions_ServicePlans FOREIGN KEY (ServicePlanId) REFERENCES dbo.ServicePlans(Id) ON DELETE NO ACTION,
+        CONSTRAINT FK_CompanySubscriptions_PaymentOrders FOREIGN KEY (PaymentOrderId) REFERENCES dbo.PaymentOrders(Id) ON DELETE SET NULL
+    );
+END
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_CompanySubscriptions_CompanyId_Status_EndDate' AND object_id = OBJECT_ID(N'dbo.CompanySubscriptions'))
+    CREATE INDEX IX_CompanySubscriptions_CompanyId_Status_EndDate ON dbo.CompanySubscriptions(CompanyId, Status, EndDate);
+IF OBJECT_ID(N'dbo.CvUnlocks') IS NULL
+BEGIN
+    CREATE TABLE dbo.CvUnlocks (
+        Id INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_CvUnlocks PRIMARY KEY,
+        CompanyId INT NOT NULL,
+        CandidateCvId INT NOT NULL,
+        CompanySubscriptionId INT NULL,
+        UnlockedAt DATETIME2 NOT NULL CONSTRAINT DF_CvUnlocks_UnlockedAt DEFAULT GETDATE(),
+        CONSTRAINT FK_CvUnlocks_Companies FOREIGN KEY (CompanyId) REFERENCES dbo.Companies(Id) ON DELETE NO ACTION,
+        CONSTRAINT FK_CvUnlocks_CandidateCvs FOREIGN KEY (CandidateCvId) REFERENCES dbo.CandidateCvs(Id) ON DELETE CASCADE,
+        CONSTRAINT FK_CvUnlocks_CompanySubscriptions FOREIGN KEY (CompanySubscriptionId) REFERENCES dbo.CompanySubscriptions(Id) ON DELETE SET NULL
+    );
+END
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_CvUnlocks_CompanyId_CandidateCvId' AND object_id = OBJECT_ID(N'dbo.CvUnlocks'))
+    CREATE UNIQUE INDEX IX_CvUnlocks_CompanyId_CandidateCvId ON dbo.CvUnlocks(CompanyId, CandidateCvId);
+";
+            await db.Database.ExecuteSqlRawAsync(sql);
         }
 
         private static async Task EnsureCandidateCvSchemaSqlAsync(JobPortalContext db)

@@ -28,7 +28,12 @@ namespace JobPortal.Models
 
         public DateTime CreatedAt { get; set; } = DateTime.Now;
 
+        public int FreeAiUsesUsed { get; set; }
+
         public ApplicationUser? User { get; set; }
         public ICollection<Job> Jobs { get; set; } = new List<Job>();
+        public ICollection<CompanySubscription> Subscriptions { get; set; } = new List<CompanySubscription>();
+        public ICollection<PaymentOrder> PaymentOrders { get; set; } = new List<PaymentOrder>();
+        public ICollection<CvUnlock> CvUnlocks { get; set; } = new List<CvUnlock>();
     }
 }

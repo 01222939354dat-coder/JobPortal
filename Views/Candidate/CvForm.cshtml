@@ -181,9 +181,14 @@
                             </div>
 
                             <div class="col-12">
-                                <div class="form-check">
+                                <div class="form-check mb-2">
                                     <input asp-for="IsDefault" class="form-check-input" />
                                     <label asp-for="IsDefault" class="form-check-label fw-semibold"></label>
+                                </div>
+                                <div class="form-check">
+                                    <input asp-for="IsPublic" class="form-check-input" />
+                                    <label asp-for="IsPublic" class="form-check-label fw-semibold"></label>
+                                    <div class="small text-muted">Khi bật, nhà tuyển dụng trả phí có thể tìm thấy kỹ năng của bạn (thông tin liên hệ được ẩn cho tới khi mở khóa).</div>
                                 </div>
                             </div>
                         </div>

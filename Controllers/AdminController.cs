@@ -1,4 +1,6 @@
 using JobPortal.Models;
+using JobPortal.Services;
+using JobPortal.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -11,11 +13,16 @@ namespace JobPortal.Controllers
     {
         private readonly JobPortalContext _db;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly SubscriptionService _subscriptions;
 
-        public AdminController(JobPortalContext db, UserManager<ApplicationUser> userManager)
+        public AdminController(
+            JobPortalContext db,
+            UserManager<ApplicationUser> userManager,
+            SubscriptionService subscriptions)
         {
             _db = db;
             _userManager = userManager;
+            _subscriptions = subscriptions;
         }
 
         // Hiển thị danh sách tin tuyển dụng để Admin kiểm duyệt
@@ -60,6 +67,7 @@ namespace JobPortal.Controllers
 
             var list = await query
                 .OrderByDescending(j => j.Status == JobStatus.Pending)
+                .ThenByDescending(j => j.IsPriorityReview)
                 .ThenByDescending(j => j.CreatedAt)
                 .ToListAsync();
 
@@ -368,6 +376,159 @@ namespace JobPortal.Controllers
             }
 
             return RedirectToAction("Users");
+        }
+
+        // Quản lý Doanh thu, Đơn thanh toán & Gói dịch vụ doanh nghiệp
+        [HttpGet]
+        public async Task<IActionResult> Payments(string status = "WaitingConfirm")
+        {
+            var now = DateTime.Now;
+            var monthStart = new DateTime(now.Year, now.Month, 1);
+
+            var paidOrders = await _db.PaymentOrders
+                .Include(o => o.ServicePlan)
+                .Where(o => o.Status == PaymentOrderStatus.Paid)
+                .ToListAsync();
+
+            var revenueByPlan = paidOrders
+                .GroupBy(o => o.ServicePlan?.Name ?? "Khác")
+                .Select(g => new PlanRevenueStat
+                {
+                    PlanName = g.Key,
+                    OrderCount = g.Count(),
+                    Revenue = g.Sum(x => x.Amount)
+                })
+                .OrderByDescending(x => x.Revenue)
+                .ToList();
+
+            var query = _db.PaymentOrders
+                .Include(o => o.Company)
+                .Include(o => o.ServicePlan)
+                .AsQueryable();
+
+            string currentStatus = status;
+            if (Enum.TryParse<PaymentOrderStatus>(status, out var parsedStatus))
+            {
+                query = query.Where(o => o.Status == parsedStatus);
+            }
+            else
+            {
+                currentStatus = "all";
+            }
+
+            var vm = new AdminPaymentsViewModel
+            {
+                TotalRevenue = paidOrders.Sum(o => o.Amount),
+                ThisMonthRevenue = paidOrders.Where(o => (o.PaidAt ?? o.CreatedAt) >= monthStart).Sum(o => o.Amount),
+                PaidOrderCount = paidOrders.Count,
+                WaitingConfirmCount = await _db.PaymentOrders.CountAsync(o => o.Status == PaymentOrderStatus.WaitingConfirm),
+                PendingCount = await _db.PaymentOrders.CountAsync(o => o.Status == PaymentOrderStatus.Pending),
+                RejectedCount = await _db.PaymentOrders.CountAsync(o => o.Status == PaymentOrderStatus.Rejected),
+                TotalOrdersCount = await _db.PaymentOrders.CountAsync(),
+                ActivePaidCompaniesCount = await _db.CompanySubscriptions
+                    .Where(s => s.Status == SubscriptionStatus.Active && s.EndDate >= now)
+                    .Select(s => s.CompanyId)
+                    .Distinct()
+                    .CountAsync(),
+                CurrentStatus = currentStatus,
+                Orders = await query
+                    .OrderByDescending(o => o.Status == PaymentOrderStatus.WaitingConfirm)
+                    .ThenByDescending(o => o.CreatedAt)
+                    .ToListAsync(),
+                RevenueByPlan = revenueByPlan,
+                Plans = await _db.ServicePlans.OrderBy(p => p.DisplayOrder).ToListAsync()
+            };
+
+            return View(vm);
+        }
+
+        // Xác nhận thanh toán và kích hoạt gói cho Doanh nghiệp
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ConfirmPayment(int id, string? adminNote)
+        {
+            string adminId = _userManager.GetUserId(User)!;
+            var (success, message, _) = await _subscriptions.ConfirmOrderAsync(id, adminId, adminNote);
+            TempData[success ? "Success" : "Error"] = message;
+            return RedirectToAction("Payments", new { status = "WaitingConfirm" });
+        }
+
+        // Từ chối đơn thanh toán (bắt buộc nhập lý do)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RejectPayment(int id, string reason)
+        {
+            var order = await _db.PaymentOrders.FirstOrDefaultAsync(o => o.Id == id);
+            if (order == null || (order.Status != PaymentOrderStatus.Pending && order.Status != PaymentOrderStatus.WaitingConfirm))
+            {
+                TempData["Error"] = "Chỉ có thể từ chối đơn đang chờ thanh toán hoặc chờ xác nhận.";
+                return RedirectToAction("Payments");
+            }
+
+            if (string.IsNullOrWhiteSpace(reason))
+            {
+                TempData["Error"] = "Vui lòng nhập lý do từ chối thanh toán.";
+                return RedirectToAction("Payments", new { status = order.Status.ToString() });
+            }
+
+            string clean = reason.Trim();
+            order.Status = PaymentOrderStatus.Rejected;
+            order.AdminNote = clean.Length > 500 ? clean.Substring(0, 500) : clean;
+            order.ConfirmedByUserId = _userManager.GetUserId(User);
+            await _db.SaveChangesAsync();
+
+            TempData["Success"] = $"Đã từ chối đơn thanh toán {order.OrderCode}.";
+            return RedirectToAction("Payments", new { status = "WaitingConfirm" });
+        }
+
+        // Cập nhật giá & hạn mức gói dịch vụ
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UpdatePlan(
+            int id,
+            decimal price,
+            int durationDays,
+            int? maxActiveJobs,
+            int maxFeaturedJobs,
+            int featuredDays,
+            int? maxCvUnlocks,
+            int? maxAiUses,
+            bool priorityApproval = false)
+        {
+            var plan = await _db.ServicePlans.FindAsync(id);
+            if (plan == null)
+            {
+                TempData["Error"] = "Không tìm thấy gói dịch vụ.";
+                return RedirectToAction("Payments");
+            }
+
+            if (price < 0 || durationDays <= 0 || maxFeaturedJobs < 0 || featuredDays < 0 ||
+                (maxActiveJobs.HasValue && maxActiveJobs.Value < 0) ||
+                (maxCvUnlocks.HasValue && maxCvUnlocks.Value < 0) ||
+                (maxAiUses.HasValue && maxAiUses.Value < 0))
+            {
+                TempData["Error"] = "Thông số giá hoặc hạn mức gói không hợp lệ.";
+                return RedirectToAction("Payments");
+            }
+
+            if (plan.Code == "FREE" && price > 0)
+            {
+                TempData["Error"] = "Gói Miễn phí (FREE) phải có giá 0 VNĐ.";
+                return RedirectToAction("Payments");
+            }
+
+            plan.Price = price;
+            plan.DurationDays = durationDays;
+            plan.MaxActiveJobs = maxActiveJobs;
+            plan.MaxFeaturedJobs = maxFeaturedJobs;
+            plan.FeaturedDays = featuredDays;
+            plan.MaxCvUnlocks = maxCvUnlocks;
+            plan.MaxAiUses = maxAiUses;
+            plan.PriorityApproval = priorityApproval;
+
+            await _db.SaveChangesAsync();
+            TempData["Success"] = $"Đã cập nhật cấu hình \"{plan.Name}\".";
+            return RedirectToAction("Payments");
         }
     }
 }

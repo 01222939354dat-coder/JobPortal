@@ -19,11 +19,13 @@ namespace JobPortal.Controllers
             var openJobsQuery = _db.Jobs
                 .Where(j => j.Status == JobStatus.Approved && j.Deadline >= DateTime.Today);
 
+            var now = DateTime.Now;
             var jobs = await openJobsQuery
                 .Include(j => j.Company)
                 .Include(j => j.Category)
                 .Include(j => j.Location)
-                .OrderByDescending(j => j.CreatedAt)
+                .OrderByDescending(j => j.IsFeatured && j.FeaturedUntil != null && j.FeaturedUntil >= now)
+                .ThenByDescending(j => j.CreatedAt)
                 .Take(9)
                 .ToListAsync();
 

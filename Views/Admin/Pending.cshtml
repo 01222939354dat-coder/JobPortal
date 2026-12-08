@@ -53,7 +53,13 @@
                         {
                             <tr>
                                 <td>
-                                    <div class="fw-semibold">@item.Title</div>
+                                    <div class="fw-semibold">
+                                        @item.Title
+                                        @if (item.IsPriorityReview)
+                                        {
+                                            <span class="badge badge-priority ms-1">Ưu tiên (Pro/Ent)</span>
+                                        }
+                                    </div>
                                     <small class="text-muted">@item.SalaryText</small>
                                 </td>
                                 <td>@item.Company?.Name</td>

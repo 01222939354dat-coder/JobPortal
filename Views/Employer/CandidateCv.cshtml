@@ -1,0 +1,85 @@
+@model JobPortal.Models.CandidateCv
+@{
+    ViewData["Title"] = "Hồ sơ ứng viên - " + Model.FullName;
+}
+
+<div class="container py-4" style="max-width: 900px;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div class="page-title mb-0">
+            <h3 class="mb-0">@Model.FullName</h3>
+            <div class="small text-muted">@(string.IsNullOrWhiteSpace(Model.JobPosition) ? Model.Title : Model.JobPosition)</div>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-action="DownloadCandidateCv" asp-route-id="@Model.Id" class="btn btn-amber btn-sm">
+                <i class="bi bi-download me-1"></i>Tải @(Model.IsUploadedFile ? "file CV" : "PDF")
+            </a>
+            <a asp-action="Candidates" class="btn btn-outline-secondary btn-sm">Quay lại kho CV</a>
+        </div>
+    </div>
+
+    <div class="card-custom p-4">
+        <div class="row g-3 border-bottom pb-3 mb-3">
+            <div class="col-md-6 small">
+                <div><i class="bi bi-envelope-fill text-teal me-2"></i><strong>Email:</strong> @(Model.Email ?? "Chưa cập nhật")</div>
+                <div><i class="bi bi-telephone-fill text-teal me-2"></i><strong>Điện thoại:</strong> @(Model.Phone ?? "Chưa cập nhật")</div>
+                <div><i class="bi bi-geo-alt-fill text-teal me-2"></i><strong>Địa chỉ:</strong> @(Model.Address ?? "Chưa cập nhật")</div>
+            </div>
+            <div class="col-md-6 small">
+                @if (Model.DateOfBirth != null)
+                {
+                    <div><i class="bi bi-calendar me-2 text-teal"></i><strong>Ngày sinh:</strong> @Model.DateOfBirth.Value.ToString("dd/MM/yyyy")</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.PortfolioUrl))
+                {
+                    <div><i class="bi bi-link-45deg me-2 text-teal"></i><strong>Portfolio:</strong> @Model.PortfolioUrl</div>
+                }
+                <div><i class="bi bi-clock me-2 text-teal"></i><strong>Cập nhật:</strong> @Model.UpdatedAt.ToString("dd/MM/yyyy HH:mm")</div>
+            </div>
+        </div>
+
+        @if (Model.IsUploadedFile)
+        {
+            <div class="alert alert-info mb-0">
+                Ứng viên này tải lên tệp CV cá nhân (<strong>@Model.UploadedOriginalFileName</strong>). Vui lòng bấm <strong>Tải file CV</strong> ở góc trên để xem chi tiết.
+            </div>
+        }
+        else
+        {
+            @if (!string.IsNullOrWhiteSpace(Model.Summary))
+            {
+                <h6 class="fw-bold text-teal">Giới thiệu / Mục tiêu nghề nghiệp</h6>
+                <p style="white-space: pre-line;">@Model.Summary</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.Skills))
+            {
+                <h6 class="fw-bold text-teal mt-3">Kỹ năng</h6>
+                <p style="white-space: pre-line;">@Model.Skills</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.Experience))
+            {
+                <h6 class="fw-bold text-teal mt-3">Kinh nghiệm làm việc</h6>
+                <p style="white-space: pre-line;">@Model.Experience</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.Projects))
+            {
+                <h6 class="fw-bold text-teal mt-3">Dự án nổi bật</h6>
+                <p style="white-space: pre-line;">@Model.Projects</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.Education))
+            {
+                <h6 class="fw-bold text-teal mt-3">Học vấn</h6>
+                <p style="white-space: pre-line;">@Model.Education</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.Certifications))
+            {
+                <h6 class="fw-bold text-teal mt-3">Chứng chỉ</h6>
+                <p style="white-space: pre-line;">@Model.Certifications</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.Languages))
+            {
+                <h6 class="fw-bold text-teal mt-3">Ngoại ngữ</h6>
+                <p style="white-space: pre-line;">@Model.Languages</p>
+            }
+        }
+    </div>
+</div>

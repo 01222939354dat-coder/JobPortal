@@ -1,6 +1,7 @@
 @model List<JobPortal.Models.Application>
 @{
     var job = (JobPortal.Models.Job)ViewBag.Job;
+    var quota = ViewBag.Quota as JobPortal.Services.CompanyQuotaSummary;
     string currentStatus = ViewBag.CurrentStatus ?? "all";
     ViewData["Title"] = "Hồ sơ ứng tuyển";
 }
@@ -11,7 +12,16 @@
             <h3 class="mb-0">Hồ sơ ứng tuyển: @job.Title</h3>
             <div class="small text-muted">Xem CV và cập nhật trạng thái xử lý hồ sơ ứng viên</div>
         </div>
-        <a asp-action="Jobs" class="btn btn-outline-secondary btn-sm">Quay lại Tin của tôi</a>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            @if (quota != null)
+            {
+                <span class="badge bg-light text-dark border">
+                    <i class="bi bi-stars text-warning me-1"></i>AI HR:
+                    <span id="aiAppQuotaText">@(quota.MaxAiUses == null ? "Không giới hạn" : $"còn {quota.RemainingAiUses}/{quota.MaxAiUses} lượt")</span>
+                </span>
+            }
+            <a asp-action="Jobs" class="btn btn-outline-secondary btn-sm">Quay lại Tin của tôi</a>
+        </div>
     </div>
 
     <div class="mb-3 d-flex flex-wrap gap-2">
@@ -199,8 +209,15 @@
                         });
                         const json = await res.json();
                         if (!json.success) {
-                            bodyEl.innerHTML = `<div class="alert alert-danger mb-0">${esc(json.error)}</div>`;
+                            const upgradeBtn = json.requireUpgrade
+                                ? '<div class="mt-2"><a href="/Billing/Plans" class="btn btn-sm btn-amber">Nâng cấp gói dịch vụ</a></div>'
+                                : '';
+                            bodyEl.innerHTML = `<div class="alert alert-danger mb-0">${esc(json.error)}${upgradeBtn}</div>`;
                             return;
+                        }
+                        const qEl = document.getElementById('aiAppQuotaText');
+                        if (qEl && json.remainingAi !== undefined && json.remainingAi !== null) {
+                            qEl.textContent = `còn ${json.remainingAi} lượt`;
                         }
 
                         const d = json.data || {};

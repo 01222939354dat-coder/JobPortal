@@ -1,0 +1,168 @@
+@model JobPortal.ViewModels.BillingHistoryViewModel
+@{
+    ViewData["Title"] = "Lịch sử gói dịch vụ & Hóa đơn";
+}
+
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div class="page-title mb-0">
+            <h3 class="mb-0">Lịch sử gói dịch vụ &amp; Hóa đơn</h3>
+            <div class="small text-muted">Theo dõi gói đang sử dụng, hạn mức còn lại và các đơn thanh toán</div>
+        </div>
+        <a asp-action="Plans" class="btn btn-amber">
+            <i class="bi bi-gem me-1"></i>Xem bảng giá / Nâng cấp
+        </a>
+    </div>
+
+    <div class="card-custom p-4 mb-4">
+        <h5 class="fw-bold mb-3" style="color: #0e6b5e;">
+            Gói hiện tại: @Model.Quota.Plan.Name
+            @if (Model.Quota.ExpiresAt != null)
+            {
+                <span class="badge bg-warning text-dark ms-2">Hết hạn @Model.Quota.ExpiresAt.Value.ToString("dd/MM/yyyy")</span>
+            }
+        </h5>
+        <div class="row g-3 small">
+            <div class="col-md-3">
+                <div class="border rounded p-3 bg-light">
+                    <div class="text-muted">Tin đang mở / chờ duyệt</div>
+                    <div class="fw-bold fs-6">@Model.Quota.ActiveJobCount / @(Model.Quota.MaxActiveJobs?.ToString() ?? "Không giới hạn")</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="border rounded p-3 bg-light">
+                    <div class="text-muted">Đã đẩy nổi bật</div>
+                    <div class="fw-bold fs-6">@Model.Quota.FeaturedUsed / @Model.Quota.MaxFeaturedJobs lượt</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="border rounded p-3 bg-light">
+                    <div class="text-muted">Đã mở khóa CV</div>
+                    <div class="fw-bold fs-6">@Model.Quota.CvUnlocksUsed / @(Model.Quota.MaxCvUnlocks?.ToString() ?? "Không giới hạn")</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="border rounded p-3 bg-light">
+                    <div class="text-muted">Đã dùng AI HR</div>
+                    <div class="fw-bold fs-6">@Model.Quota.AiUsesUsed / @(Model.Quota.MaxAiUses?.ToString() ?? "Không giới hạn")</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card-custom overflow-hidden mb-4">
+        <div class="card-custom-header">
+            <i class="bi bi-receipt me-2"></i>Danh sách đơn thanh toán &amp; Hóa đơn
+        </div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Mã đơn</th>
+                        <th>Gói dịch vụ</th>
+                        <th>Số tiền</th>
+                        <th>Ngày tạo</th>
+                        <th>Trạng thái</th>
+                        <th>Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var o in Model.Orders)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@o.OrderCode</td>
+                            <td>@o.ServicePlan?.Name</td>
+                            <td class="fw-bold text-amber">@o.Amount.ToString("N0") VNĐ</td>
+                            <td class="small">@o.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>
+                                @if (o.Status == PaymentOrderStatus.Paid)
+                                {
+                                    <span class="badge bg-success">Đã thanh toán</span>
+                                }
+                                else if (o.Status == PaymentOrderStatus.WaitingConfirm)
+                                {
+                                    <span class="badge bg-info text-dark">Chờ xác nhận</span>
+                                }
+                                else if (o.Status == PaymentOrderStatus.Pending)
+                                {
+                                    <span class="badge bg-warning text-dark">Chờ chuyển khoản</span>
+                                }
+                                else if (o.Status == PaymentOrderStatus.Rejected)
+                                {
+                                    <span class="badge bg-danger">Bị từ chối</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Đã hủy</span>
+                                }
+                            </td>
+                            <td class="text-nowrap">
+                                @if (o.Status == PaymentOrderStatus.Pending || o.Status == PaymentOrderStatus.WaitingConfirm)
+                                {
+                                    <a asp-action="Checkout" asp-route-id="@o.Id" class="btn btn-sm btn-outline-teal">Thanh toán</a>
+                                }
+                                <a asp-action="Invoice" asp-route-id="@o.Id" class="btn btn-sm btn-outline-secondary">Hóa đơn</a>
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.Orders.Any())
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">Bạn chưa có đơn thanh toán nào.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card-custom overflow-hidden">
+        <div class="card-custom-header">
+            <i class="bi bi-clock-history me-2"></i>Lịch sử kích hoạt gói
+        </div>
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Gói</th>
+                        <th>Bắt đầu</th>
+                        <th>Hết hạn</th>
+                        <th>Sử dụng (Nổi bật / Mở CV / AI)</th>
+                        <th>Trạng thái</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in Model.Subscriptions)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@s.ServicePlan?.Name</td>
+                            <td>@s.StartDate.ToString("dd/MM/yyyy")</td>
+                            <td>@s.EndDate.ToString("dd/MM/yyyy")</td>
+                            <td class="small">@s.FeaturedUsed nổi bật | @s.CvUnlocksUsed CV | @s.AiUsesUsed AI</td>
+                            <td>
+                                @if (s.Status == SubscriptionStatus.Active)
+                                {
+                                    <span class="badge bg-success">Đang hoạt động</span>
+                                }
+                                else if (s.Status == SubscriptionStatus.Expired)
+                                {
+                                    <span class="badge bg-secondary">Hết hạn</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-light text-dark border">Đã thay thế</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.Subscriptions.Any())
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-4">Chưa có gói trả phí nào được kích hoạt.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

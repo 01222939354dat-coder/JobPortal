@@ -93,6 +93,9 @@ namespace JobPortal.Models
         [Display(Name = "Đặt làm CV mặc định")]
         public bool IsDefault { get; set; }
 
+        [Display(Name = "Cho phép nhà tuyển dụng tìm thấy CV này")]
+        public bool IsPublic { get; set; }
+
         public DateTime CreatedAt { get; set; } = DateTime.Now;
         public DateTime UpdatedAt { get; set; } = DateTime.Now;
 
