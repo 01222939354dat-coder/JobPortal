@@ -57,7 +57,7 @@
                 <div class="card-custom p-3 h-100 d-flex flex-column">
                     <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
                         <div>
-                            <h5 class="fw-bold mb-1" style="color: #0e6b5e;">@c.DisplayName</h5>
+                            <h5 class="fw-bold mb-1 text-teal">@c.DisplayName</h5>
                             <div class="fw-semibold small">@(string.IsNullOrWhiteSpace(c.JobPosition) ? "Ứng viên" : c.JobPosition)</div>
                         </div>
                         @if (c.IsUnlocked)

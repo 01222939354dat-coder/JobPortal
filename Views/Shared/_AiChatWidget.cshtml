@@ -5,19 +5,19 @@
 
 <div id="aiChatRoot" class="ai-chat-root no-print" data-token="@tokens.RequestToken">
     <button type="button" id="aiChatToggle" class="ai-chat-fab"
-            aria-expanded="false" aria-controls="aiChatBox" aria-label="Mở hộp thoại Trợ lý AI"
-            title="Trợ lý AI JobPortal STU">
-        <i class="bi bi-robot me-1" aria-hidden="true"></i>
-        <span class="d-none d-sm-inline">Trợ lý AI</span>
+            aria-expanded="false" aria-controls="aiChatBox" aria-label="Mở hộp thoại hỗ trợ tìm việc"
+            title="Hỗ trợ tìm việc JobPortal STU">
+        <i class="bi bi-chat-dots me-1" aria-hidden="true"></i>
+        <span class="d-none d-sm-inline">Hỗ trợ tìm việc</span>
     </button>
 
-    <div id="aiChatBox" class="ai-chat-box d-none shadow-lg" role="dialog" aria-labelledby="aiChatTitle">
+    <div id="aiChatBox" class="ai-chat-box d-none" role="dialog" aria-labelledby="aiChatTitle">
         <div class="ai-chat-header">
             <div class="d-flex align-items-center gap-2">
-                <i class="bi bi-stars text-warning" aria-hidden="true"></i>
+                <i class="bi bi-chat-square-text" aria-hidden="true"></i>
                 <div>
-                    <div id="aiChatTitle" class="fw-bold small lh-sm">Trợ lý Việc làm AI</div>
-                    <div class="ai-chat-subtitle">Tư vấn CV, tìm việc &amp; phỏng vấn</div>
+                    <div id="aiChatTitle" class="fw-semibold small lh-sm">Hỗ trợ việc làm STU</div>
+                    <div class="ai-chat-subtitle">Tư vấn tìm việc, CV &amp; phỏng vấn</div>
                 </div>
             </div>
             <div class="d-flex align-items-center gap-1">
@@ -26,13 +26,13 @@
                     <i class="bi bi-trash3" aria-hidden="true"></i>
                 </button>
                 <button type="button" id="aiChatClose" class="btn-close btn-close-white btn-sm"
-                        aria-label="Đóng hộp thoại trợ lý AI"></button>
+                        aria-label="Đóng hộp thoại hỗ trợ"></button>
             </div>
         </div>
 
         <div id="aiChatMessages" class="ai-chat-messages" role="log" aria-live="polite">
             <div class="ai-msg ai-msg-bot">
-                Xin chào! Mình là trợ lý AI của <strong>JobPortal STU</strong>. Bạn cần tìm việc phù hợp, gợi ý viết CV hay chuẩn bị phỏng vấn?
+                Xin chào! Bạn cần tìm việc làm phù hợp, gợi ý viết CV hay chuẩn bị phỏng vấn?
             </div>
         </div>
 
@@ -44,7 +44,7 @@
 
         <form id="aiChatForm" class="ai-chat-input border-top p-2 d-flex gap-2 bg-white">
             <input type="text" id="aiChatText" class="form-control form-control-sm"
-                   aria-label="Nhập câu hỏi cho trợ lý AI"
+                   aria-label="Nhập câu hỏi hỗ trợ tìm việc"
                    placeholder="Nhập câu hỏi của bạn..." maxlength="1000" autocomplete="off" />
             <button type="submit" id="aiChatSend" class="btn btn-sm btn-teal px-3" aria-label="Gửi câu hỏi">
                 <i class="bi bi-send-fill" aria-hidden="true"></i>
@@ -175,7 +175,7 @@
                 const json = await res.json();
                 typing.remove();
                 if (!json.success) {
-                    appendMsg('assistant', '⚠ ' + (json.error || 'Không thể trả lời lúc này.'), false);
+                    appendMsg('assistant', json.error || 'Không thể trả lời lúc này.', false);
                 } else {
                     appendMsg('assistant', json.reply, true);
                 }
@@ -184,7 +184,7 @@
                 if (err && err.name === 'AbortError') {
                     appendMsg('assistant', 'Đã hủy yêu cầu trả lời.', false);
                 } else {
-                    appendMsg('assistant', '⚠ Lỗi kết nối tới máy chủ.', false);
+                    appendMsg('assistant', 'Lỗi kết nối tới máy chủ.', false);
                 }
             } finally {
                 if (activeController === controller) {

@@ -12,7 +12,7 @@
     </div>
 
     <div class="card-custom mb-3 p-3">
-        <h5 class="fw-bold mb-1" style="color: #0e6b5e;">@Model.Job?.Title</h5>
+        <h5 class="fw-bold mb-1 text-teal">@Model.Job?.Title</h5>
         <div class="text-muted small">
             @Model.Job?.Company?.Name | @Model.Job?.Location?.Name | <span class="salary-text">@Model.Job?.SalaryText</span>
         </div>
@@ -68,8 +68,8 @@
                                     <a id="previewSelectedCvLink" href="#" target="_blank" class="btn btn-sm btn-outline-teal">
                                         <i class="bi bi-eye me-1"></i>Xem trước CV
                                     </a>
-                                    <button type="button" id="btnCheckMatchApply" class="btn btn-sm btn-outline-warning text-dark">
-                                        <i class="bi bi-stars me-1"></i>AI kiểm tra độ phù hợp
+                                    <button type="button" id="btnCheckMatchApply" class="btn btn-sm btn-outline-teal">
+                                        <i class="bi bi-clipboard-check me-1" aria-hidden="true"></i>Kiểm tra độ phù hợp
                                     </button>
                                     <a asp-controller="Candidate" asp-action="CreateCv" class="btn btn-sm btn-link text-decoration-none">
                                         + Tạo CV mới
@@ -216,7 +216,7 @@
                     matchBox.classList.remove('d-none');
                     matchBox.innerHTML = `
                         <div class="d-flex align-items-center justify-content-between gap-2 border rounded p-2 bg-light small">
-                            <span><span class="spinner-border spinner-border-sm text-teal me-2" role="status" aria-hidden="true"></span>Gemini AI đang phân tích độ phù hợp...</span>
+                            <span><span class="spinner-border spinner-border-sm text-teal me-2" role="status" aria-hidden="true"></span>Đang phân tích độ phù hợp...</span>
                             <button type="button" id="btnCancelApplyMatch" class="btn btn-outline-secondary btn-xs">Hủy</button>
                         </div>`;
                     document.getElementById('btnCancelApplyMatch')?.addEventListener('click', () => controller.abort());

@@ -64,29 +64,25 @@
                         <h3 class="fw-bold mb-0">@Model.Title</h3>
                         @if (Model.IsCurrentlyFeatured)
                         {
-                            <span class="badge badge-featured">
-                                <i class="bi bi-star-fill text-warning me-1"></i>Nổi bật
-                            </span>
+                            <span class="badge badge-featured">Nổi bật</span>
                         }
                         @if (Model.IsCurrentlyFeatured && Model.IsUrgent)
                         {
-                            <span class="badge badge-urgent">
-                                <i class="bi bi-lightning-charge-fill me-1"></i>Tuyển gấp
-                            </span>
+                            <span class="badge badge-urgent">Tuyển gấp</span>
                         }
                     </div>
                     <div class="text-muted mb-2">
-                        <i class="bi bi-building me-1"></i>@Model.Company?.Name
+                        @Model.Company?.Name
                     </div>
                     <div>
                         <span class="salary-text me-2">
-                            <i class="bi bi-cash-coin me-1"></i>@Model.SalaryText
+                            <i class="bi bi-cash-coin me-1" aria-hidden="true"></i>@Model.SalaryText
                         </span>
                         <span class="job-meta-tag">
-                            <i class="bi bi-geo-alt-fill text-danger me-1"></i>@Model.Location?.Name
+                            <i class="bi bi-geo-alt text-muted me-1" aria-hidden="true"></i>@Model.Location?.Name
                         </span>
                         <span class="job-meta-tag">
-                            <i class="bi bi-tag me-1"></i>@Model.Category?.Name
+                            @Model.Category?.Name
                         </span>
                     </div>
                 </div>
@@ -126,12 +122,12 @@
                     <i class="bi bi-file-text me-2"></i>Chi tiết tin tuyển dụng
                 </div>
                 <div class="p-4">
-                    <h6 class="fw-bold" style="color: #0e6b5e;">Mô tả công việc</h6>
+                    <h6 class="fw-bold text-teal">Mô tả công việc</h6>
                     <div style="white-space: pre-line;">@Model.Description</div>
 
                     @if (!string.IsNullOrWhiteSpace(Model.Requirements))
                     {
-                        <h6 class="fw-bold mt-4" style="color: #0e6b5e;">Yêu cầu ứng viên</h6>
+                        <h6 class="fw-bold mt-4 text-teal">Yêu cầu ứng viên</h6>
                         <div style="white-space: pre-line;">@Model.Requirements</div>
                     }
                 </div>
@@ -181,8 +177,7 @@
             {
                 <div class="card-custom mt-3">
                     <div class="card-custom-header d-flex justify-content-between align-items-center">
-                        <span><i class="bi bi-stars text-warning me-2"></i>AI Đánh giá độ phù hợp</span>
-                        <span class="badge bg-warning text-dark">Gemini</span>
+                        <span><i class="bi bi-clipboard-check me-2 text-teal" aria-hidden="true"></i>Đánh giá độ phù hợp CV</span>
                     </div>
                     <div class="p-3">
                         @if (candidateCvs.Any())
@@ -196,14 +191,14 @@
                                 }
                             </select>
                             <button type="button" id="btnJobMatch" data-job-id="@Model.Id" class="btn btn-sm btn-teal w-100">
-                                <i class="bi bi-cpu me-1" aria-hidden="true"></i>Phân tích độ phù hợp với AI
+                                <i class="bi bi-bar-chart-line me-1" aria-hidden="true"></i>Kiểm tra độ phù hợp
                             </button>
                             <div id="jobMatchOutput" class="mt-3 d-none" aria-live="polite"></div>
                         }
                         else
                         {
                             <p class="small text-muted mb-2">
-                                Tạo CV trực tuyến để AI chấm điểm độ phù hợp và gợi ý chỉnh sửa trước khi ứng tuyển.
+                                Tạo CV trực tuyến để đối chiếu mức độ phù hợp và nhận gợi ý chỉnh sửa trước khi ứng tuyển.
                             </p>
                             <a asp-controller="Candidate" asp-action="CreateCv" class="btn btn-sm btn-outline-teal w-100">
                                 <i class="bi bi-plus-circle me-1"></i>Tạo CV ngay
@@ -274,7 +269,7 @@
                 out.classList.remove('d-none');
                 out.innerHTML = `
                     <div class="d-flex align-items-center justify-content-between gap-2 border rounded p-2 bg-light small">
-                        <span><span class="spinner-border spinner-border-sm text-teal me-2" role="status" aria-hidden="true"></span>Gemini AI đang đối chiếu CV...</span>
+                        <span><span class="spinner-border spinner-border-sm text-teal me-2" role="status" aria-hidden="true"></span>Đang đối chiếu CV với yêu cầu...</span>
                         <button type="button" id="btnCancelJobMatch" class="btn btn-outline-secondary btn-xs">Hủy</button>
                     </div>`;
                 document.getElementById('btnCancelJobMatch')?.addEventListener('click', () => controller.abort());

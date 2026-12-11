@@ -83,19 +83,19 @@
                     <div class="col-12">
                         <div class="ai-panel">
                             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                                <span class="fw-bold small" style="color: #0e6b5e;">
-                                    <i class="bi bi-stars text-warning me-1"></i>Trợ lý Gemini AI soạn Mô tả &amp; Yêu cầu công việc (JD)
+                                <span class="fw-bold small text-teal">
+                                    <i class="bi bi-file-earmark-text me-1" aria-hidden="true"></i>Gợi ý mô tả &amp; yêu cầu công việc (JD)
                                     @if (quota != null)
                                     {
                                         <span id="aiQuotaBadge" class="badge bg-light text-dark border ms-1">
-                                            @(quota.MaxAiUses == null ? "AI Không giới hạn" : $"Còn {quota.RemainingAiUses}/{quota.MaxAiUses} lượt")
+                                            @(quota.MaxAiUses == null ? "Không giới hạn" : $"Còn {quota.RemainingAiUses}/{quota.MaxAiUses} lượt")
                                         </span>
                                     }
                                 </span>
                                 @if (quota == null || quota.CanUseAi)
                                 {
                                     <button type="button" id="btnAiGenJd" class="btn btn-sm btn-teal">
-                                        <i class="bi bi-magic me-1"></i>AI tạo JD tự động
+                                        <i class="bi bi-file-earmark-text me-1" aria-hidden="true"></i>Tạo gợi ý JD
                                     </button>
                                 }
                                 else
@@ -175,7 +175,7 @@
 
                 btn.disabled = true;
                 status.className = 'small mt-1 text-teal fw-semibold d-flex align-items-center gap-2';
-                status.innerHTML = '<span><span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Gemini AI đang soạn mô tả &amp; yêu cầu công việc...</span><button type="button" id="btnCancelJdAi" class="btn btn-outline-secondary btn-xs">Hủy</button>';
+                status.innerHTML = '<span><span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Đang soạn mô tả &amp; yêu cầu công việc...</span><button type="button" id="btnCancelJdAi" class="btn btn-outline-secondary btn-xs">Hủy</button>';
                 document.getElementById('btnCancelJdAi')?.addEventListener('click', () => controller.abort());
 
                 try {

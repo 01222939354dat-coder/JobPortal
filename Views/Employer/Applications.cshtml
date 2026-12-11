@@ -16,7 +16,7 @@
             @if (quota != null)
             {
                 <span class="badge bg-light text-dark border">
-                    <i class="bi bi-stars text-warning me-1"></i>AI HR:
+                    <i class="bi bi-clipboard-check text-teal me-1" aria-hidden="true"></i>Đánh giá CV:
                     <span id="aiAppQuotaText">@(quota.MaxAiUses == null ? "Không giới hạn" : $"còn {quota.RemainingAiUses}/{quota.MaxAiUses} lượt")</span>
                 </span>
             }
@@ -96,9 +96,9 @@
                                 <a class="btn btn-sm btn-outline-secondary" asp-action="Download" asp-route-id="@item.Id">Tải CV</a>
                                 @if (canAiEvaluate)
                                 {
-                                    <button type="button" class="btn btn-sm btn-outline-warning text-dark btn-ai-eval"
+                                    <button type="button" class="btn btn-sm btn-outline-teal btn-ai-eval"
                                             data-app-id="@item.Id" data-candidate="@item.FullName">
-                                        <i class="bi bi-stars me-1"></i>AI đánh giá
+                                        <i class="bi bi-clipboard-check me-1" aria-hidden="true"></i>Đánh giá CV
                                     </button>
                                 }
 
@@ -141,9 +141,9 @@
 <div class="modal fade" id="aiEvalModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
-            <div class="modal-header" style="background-color: #0e6b5e; color: #fff;">
-                <h5 class="modal-title"><i class="bi bi-stars text-warning me-2"></i>AI Sàng lọc &amp; Đánh giá hồ sơ: <span id="aiEvalName"></span></h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-clipboard-check text-teal me-2" aria-hidden="true"></i>Sàng lọc &amp; Đánh giá hồ sơ: <span id="aiEvalName"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
             </div>
             <div class="modal-body" id="aiEvalBody" aria-live="polite">
                 <div class="text-muted">Đang phân tích...</div>
@@ -190,7 +190,7 @@
                         <div class="py-3 text-center">
                             <div class="mb-2 text-teal fw-semibold">
                                 <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                                Gemini AI đang đối chiếu CV ứng viên với yêu cầu tuyển dụng...
+                                Đang đối chiếu CV ứng viên với yêu cầu tuyển dụng...
                             </div>
                             <button type="button" id="btnCancelAiEval" class="btn btn-sm btn-outline-secondary">Hủy phân tích</button>
                         </div>`;

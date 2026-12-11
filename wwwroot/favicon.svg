@@ -1,23 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
-  <defs>
-    <linearGradient id="jpBg" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0e6b5e" />
-      <stop offset="100%" stop-color="#083b34" />
-    </linearGradient>
-    <linearGradient id="jpArrow" x1="16" y1="32" x2="40" y2="8" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#f39c4b" />
-      <stop offset="100%" stop-color="#ffd08a" />
-    </linearGradient>
-  </defs>
-  <!-- Nền khiên lục giác bo góc -->
-  <rect x="2" y="2" width="44" height="44" rx="11" fill="url(#jpBg)" stroke="#e07a2f" stroke-width="2" />
-  <!-- Thân cặp táp cách điệu -->
-  <path d="M11 20C11 18.3431 12.3431 17 14 17H26V21H15V34H32V24H36V35C36 36.6569 34.6569 38 33 38H14C12.3431 38 11 36.6569 11 35V20Z" fill="#ffffff" fill-opacity="0.92" />
-  <!-- Quai cặp -->
-  <path d="M19 17V14C19 12.8954 19.8954 12 21 12H25V15H22V17H19Z" fill="#ffffff" fill-opacity="0.85" />
-  <!-- Mũi tên bứt phá vươn lên -->
-  <path d="M20 30L37 13" stroke="url(#jpArrow)" stroke-width="3.6" stroke-linecap="round" />
-  <path d="M28 12H38V22" stroke="url(#jpArrow)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
-  <!-- Chữ JP góc dưới trái -->
-  <text x="16" y="31.5" fill="#083b34" font-family="Segoe UI, Arial, sans-serif" font-size="8.5" font-weight="800" letter-spacing="0.3">JP</text>
+  <rect x="2" y="2" width="44" height="44" rx="10" fill="#1D4ED8" />
+  <text x="24" y="30" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="18" font-weight="700" letter-spacing="-0.5">JP</text>
 </svg>

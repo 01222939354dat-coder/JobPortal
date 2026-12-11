@@ -10,6 +10,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - JobPortal STU</title>
     <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
     <link href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css" rel="stylesheet" />
@@ -22,12 +25,11 @@
     <div class="topbar-info">
         <div class="container d-flex justify-content-between align-items-center">
             <div>
-                <i class="bi bi-mortarboard-fill me-1 text-warning"></i>
-                <span>Cổng thông tin Tuyển dụng &amp; Việc làm | Khoa CNTT - Trường ĐH Công Nghệ Sài Gòn (STU)</span>
+                <span>Cổng Việc làm Khoa CNTT · ĐH Công Nghệ Sài Gòn (STU)</span>
             </div>
             <div class="d-none d-md-flex align-items-center gap-3">
-                <span><i class="bi bi-telephone-fill me-1"></i> 0337 1088 24</span>
-                <span><i class="bi bi-envelope-fill me-1"></i> DH52301331@student.stu.edu.vn</span>
+                <span><i class="bi bi-telephone me-1" aria-hidden="true"></i>0337 1088 24</span>
+                <span><i class="bi bi-envelope me-1" aria-hidden="true"></i>DH52301331@student.stu.edu.vn</span>
             </div>
         </div>
     </div>
@@ -37,19 +39,16 @@
             <div class="container">
                 <a class="navbar-brand brand-logo" asp-controller="Home" asp-action="Index">
                     <span class="brand-mark">
-                        <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                            <path d="M9 19C9 17.3431 10.3431 16 12 16H26V20H13V35H33V24H37V36C37 37.6569 35.6569 39 34 39H12C10.3431 39 9 37.6569 9 36V19Z" fill="#ffffff" />
-                            <path d="M18 16V12.5C18 11.1193 19.1193 10 20.5 10H25V13.5H21.5V16H18Z" fill="#ffffff" fill-opacity="0.88" />
-                            <path d="M19 30L39 10" stroke="#ffd08a" stroke-width="4" stroke-linecap="round" />
-                            <path d="M29 9H40V20" stroke="#ffd08a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+                        <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <text x="16" y="21.5" text-anchor="middle" fill="#FFFFFF" font-family="Be Vietnam Pro, Segoe UI, sans-serif" font-size="14" font-weight="700" letter-spacing="-0.5">JP</text>
                         </svg>
                     </span>
                     <span class="brand-text">
                         <span class="brand-title">
-                            <span class="word-job">Job</span><span class="word-portal">Portal</span>
+                            JobPortal
                             <span class="brand-badge-stu">STU</span>
                         </span>
-                        <span class="brand-subtitle">Cổng Việc làm &amp; Tuyển dụng</span>
+                        <span class="brand-subtitle">Việc làm &amp; Tuyển dụng</span>
                     </span>
                 </a>
 
@@ -62,30 +61,22 @@
                     <ul class="navbar-nav me-auto gap-1 mt-2 mt-lg-0">
                         <li class="nav-item">
                             <a class="nav-link @(currentController == "Home" && currentAction == "Index" ? "active" : "")"
-                               asp-controller="Home" asp-action="Index">
-                                <i class="bi bi-house-door me-1"></i>Trang chủ
-                            </a>
+                               asp-controller="Home" asp-action="Index">Trang chủ</a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link @(currentController == "Jobs" ? "active" : "")"
-                               asp-controller="Jobs" asp-action="Index">
-                                <i class="bi bi-search me-1"></i>Tìm việc làm
-                            </a>
+                               asp-controller="Jobs" asp-action="Index">Tìm việc làm</a>
                         </li>
 
                         @if (User.IsInRole("Candidate"))
                         {
                             <li class="nav-item">
                                 <a class="nav-link @(currentController == "Candidate" && currentAction == "Applications" ? "active" : "")"
-                                   asp-controller="Candidate" asp-action="Applications">
-                                    <i class="bi bi-file-earmark-check me-1"></i>Hồ sơ đã nộp
-                                </a>
+                                   asp-controller="Candidate" asp-action="Applications">Hồ sơ đã nộp</a>
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link @(currentController == "Candidate" && (currentAction == "Cvs" || currentAction == "CreateCv" || currentAction == "EditCv" || currentAction == "PreviewCv") ? "active" : "")"
-                                   asp-controller="Candidate" asp-action="Cvs">
-                                    <i class="bi bi-file-earmark-richtext me-1"></i>CV của tôi
-                                </a>
+                                   asp-controller="Candidate" asp-action="Cvs">CV của tôi</a>
                             </li>
                         }
 
@@ -93,33 +84,23 @@
                         {
                             <li class="nav-item">
                                 <a class="nav-link @(currentController == "Employer" && (currentAction == "Jobs" || currentAction == "Edit" || currentAction == "Applications") ? "active" : "")"
-                                   asp-controller="Employer" asp-action="Jobs">
-                                    <i class="bi bi-card-list me-1"></i>Tin của tôi
-                                </a>
+                                   asp-controller="Employer" asp-action="Jobs">Tin của tôi</a>
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link @(currentController == "Employer" && currentAction == "Create" ? "active" : "")"
-                                   asp-controller="Employer" asp-action="Create">
-                                    <i class="bi bi-plus-circle me-1"></i>Đăng tin
-                                </a>
+                                   asp-controller="Employer" asp-action="Create">Đăng tin</a>
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link @(currentController == "Employer" && (currentAction == "Candidates" || currentAction == "CandidateCv") ? "active" : "")"
-                                   asp-controller="Employer" asp-action="Candidates">
-                                    <i class="bi bi-person-lines-fill me-1"></i>Tìm ứng viên
-                                </a>
+                                   asp-controller="Employer" asp-action="Candidates">Tìm ứng viên</a>
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link @(currentController == "Billing" ? "active" : "")"
-                                   asp-controller="Billing" asp-action="Plans">
-                                    <i class="bi bi-gem me-1"></i>Gói dịch vụ
-                                </a>
+                                   asp-controller="Billing" asp-action="Plans">Gói dịch vụ</a>
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link @(currentController == "Employer" && currentAction == "Profile" ? "active" : "")"
-                                   asp-controller="Employer" asp-action="Profile">
-                                    <i class="bi bi-building me-1"></i>Công ty
-                                </a>
+                                   asp-controller="Employer" asp-action="Profile">Công ty</a>
                             </li>
                         }
 
@@ -127,40 +108,28 @@
                         {
                             <li class="nav-item">
                                 <a class="nav-link @(currentController == "Admin" && (currentAction == "Pending" || currentAction == "Review") ? "active" : "")"
-                                   asp-controller="Admin" asp-action="Pending">
-                                    <i class="bi bi-shield-check me-1"></i>Duyệt tin
-                                </a>
+                                   asp-controller="Admin" asp-action="Pending">Duyệt tin</a>
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link @(currentController == "Admin" && currentAction == "Payments" ? "active" : "")"
-                                   asp-controller="Admin" asp-action="Payments">
-                                    <i class="bi bi-cash-coin me-1"></i>Doanh thu &amp; Gói
-                                </a>
+                                   asp-controller="Admin" asp-action="Payments">Doanh thu &amp; Gói</a>
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link @(currentController == "Admin" && currentAction == "Lookup" && currentKind != "location" ? "active" : "")"
-                                   asp-controller="Admin" asp-action="Lookup" asp-route-kind="category">
-                                    <i class="bi bi-tags me-1"></i>Ngành nghề
-                                </a>
+                                   asp-controller="Admin" asp-action="Lookup" asp-route-kind="category">Ngành nghề</a>
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link @(currentController == "Admin" && currentAction == "Lookup" && currentKind == "location" ? "active" : "")"
-                                   asp-controller="Admin" asp-action="Lookup" asp-route-kind="location">
-                                    <i class="bi bi-geo-alt me-1"></i>Địa điểm
-                                </a>
+                                   asp-controller="Admin" asp-action="Lookup" asp-route-kind="location">Địa điểm</a>
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link @(currentController == "Admin" && currentAction == "Users" ? "active" : "")"
-                                   asp-controller="Admin" asp-action="Users">
-                                    <i class="bi bi-people me-1"></i>Tài khoản
-                                </a>
+                                   asp-controller="Admin" asp-action="Users">Tài khoản</a>
                             </li>
                         }
                         <li class="nav-item">
                             <a class="nav-link @(currentController == "Home" && currentAction == "Help" ? "active" : "")"
-                               asp-controller="Home" asp-action="Help">
-                                <i class="bi bi-question-circle me-1"></i>Hướng dẫn
-                            </a>
+                               asp-controller="Home" asp-action="Help">Hướng dẫn</a>
                         </li>
                     </ul>
 
@@ -168,16 +137,14 @@
                         @if (User.Identity != null && User.Identity.IsAuthenticated)
                         {
                             string roleName = "Ứng viên";
-                            string roleBadgeClass = "bg-primary";
+                            string roleBadgeClass = "bg-light text-dark border";
                             if (User.IsInRole("Admin"))
                             {
                                 roleName = "Quản trị viên";
-                                roleBadgeClass = "bg-danger";
                             }
                             else if (User.IsInRole("Employer"))
                             {
                                 roleName = "Nhà tuyển dụng";
-                                roleBadgeClass = "bg-warning text-dark";
                             }
 
                             <li class="nav-item dropdown">
@@ -214,14 +181,10 @@
                         else
                         {
                             <li class="nav-item">
-                                <a class="btn btn-outline-teal btn-sm px-3" asp-controller="Account" asp-action="Login">
-                                    <i class="bi bi-box-arrow-in-right me-1"></i>Đăng nhập
-                                </a>
+                                <a class="btn btn-outline-teal btn-sm px-3" asp-controller="Account" asp-action="Login">Đăng nhập</a>
                             </li>
                             <li class="nav-item">
-                                <a class="btn btn-amber btn-sm px-3" asp-controller="Account" asp-action="Register">
-                                    <i class="bi bi-person-plus me-1"></i>Đăng ký
-                                </a>
+                                <a class="btn btn-amber btn-sm px-3" asp-controller="Account" asp-action="Register">Đăng ký</a>
                             </li>
                         }
                     </ul>
@@ -264,49 +227,46 @@
 
     <footer class="footer-section mt-5 pt-4 pb-3">
         <div class="container">
-            <div class="row g-4 pb-3 border-bottom border-secondary">
+            <div class="row g-4 pb-3 border-bottom">
                 <div class="col-md-5">
-                    <div class="brand-logo brand-logo-footer mb-2">
+                    <div class="brand-logo mb-2">
                         <span class="brand-mark">
-                            <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                                <path d="M9 19C9 17.3431 10.3431 16 12 16H26V20H13V35H33V24H37V36C37 37.6569 35.6569 39 34 39H12C10.3431 39 9 37.6569 9 36V19Z" fill="#ffffff" />
-                                <path d="M18 16V12.5C18 11.1193 19.1193 10 20.5 10H25V13.5H21.5V16H18Z" fill="#ffffff" fill-opacity="0.88" />
-                                <path d="M19 30L39 10" stroke="#ffd08a" stroke-width="4" stroke-linecap="round" />
-                                <path d="M29 9H40V20" stroke="#ffd08a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+                            <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                <text x="16" y="21.5" text-anchor="middle" fill="#FFFFFF" font-family="Be Vietnam Pro, Segoe UI, sans-serif" font-size="14" font-weight="700" letter-spacing="-0.5">JP</text>
                             </svg>
                         </span>
                         <span class="brand-text">
                             <span class="brand-title">
-                                <span class="word-job">Job</span><span class="word-portal">Portal</span>
+                                JobPortal
                                 <span class="brand-badge-stu">STU</span>
                             </span>
-                            <span class="brand-subtitle">Cổng Việc làm &amp; Tuyển dụng</span>
+                            <span class="brand-subtitle">Việc làm &amp; Tuyển dụng</span>
                         </span>
                     </div>
                     <p class="small mb-2">
                         Hệ thống kết nối Sinh viên - Ứng viên CNTT với Doanh nghiệp tuyển dụng. Đồ án Chuyên ngành Công nghệ Thông tin trên nền tảng ASP.NET Core MVC.
                     </p>
                     <p class="small mb-0">
-                        <i class="bi bi-geo-alt-fill me-1 text-warning"></i> 180 Cao Lỗ, Phường 4, Quận 8, TP. Hồ Chí Minh
+                        <i class="bi bi-geo-alt me-1" aria-hidden="true"></i>180 Cao Lỗ, Phường 4, Quận 8, TP. Hồ Chí Minh
                     </p>
                 </div>
                 <div class="col-md-4">
-                    <h6 class="text-white fw-bold mb-2">Liên kết nhanh</h6>
+                    <h6 class="mb-2">Liên kết nhanh</h6>
                     <ul class="list-unstyled small mb-0">
-                        <li class="mb-1"><a asp-controller="Home" asp-action="Index"><i class="bi bi-chevron-right me-1"></i>Trang chủ</a></li>
-                        <li class="mb-1"><a asp-controller="Jobs" asp-action="Index"><i class="bi bi-chevron-right me-1"></i>Tìm việc làm</a></li>
-                        <li class="mb-1"><a asp-controller="Billing" asp-action="Plans"><i class="bi bi-chevron-right me-1"></i>Gói dịch vụ doanh nghiệp</a></li>
-                        <li class="mb-1"><a asp-controller="Account" asp-action="Register"><i class="bi bi-chevron-right me-1"></i>Đăng ký tài khoản</a></li>
-                        <li class="mb-1"><a asp-controller="Home" asp-action="Help"><i class="bi bi-chevron-right me-1"></i>Hướng dẫn sử dụng</a></li>
-                        <li><a asp-controller="Home" asp-action="Privacy"><i class="bi bi-chevron-right me-1"></i>Chính sách &amp; Bảo mật</a></li>
+                        <li class="mb-1"><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
+                        <li class="mb-1"><a asp-controller="Jobs" asp-action="Index">Tìm việc làm</a></li>
+                        <li class="mb-1"><a asp-controller="Billing" asp-action="Plans">Gói dịch vụ doanh nghiệp</a></li>
+                        <li class="mb-1"><a asp-controller="Account" asp-action="Register">Đăng ký tài khoản</a></li>
+                        <li class="mb-1"><a asp-controller="Home" asp-action="Help">Hướng dẫn sử dụng</a></li>
+                        <li><a asp-controller="Home" asp-action="Privacy">Chính sách &amp; Bảo mật</a></li>
                     </ul>
                 </div>
                 <div class="col-md-3">
-                    <h6 class="text-white fw-bold mb-2">Hỗ trợ sinh viên &amp; DN</h6>
+                    <h6 class="mb-2">Hỗ trợ sinh viên &amp; DN</h6>
                     <ul class="list-unstyled small mb-0">
-                        <li class="mb-1"><i class="bi bi-envelope me-1"></i> DH52301331@student.stu.edu.vn</li>
-                        <li class="mb-1"><i class="bi bi-telephone me-1"></i> 0337 1088 24</li>
-                        <li><i class="bi bi-clock me-1"></i> Thứ 2 - Thứ 7 (08:00 - 17:00)</li>
+                        <li class="mb-1"><i class="bi bi-envelope me-1" aria-hidden="true"></i>DH52301331@student.stu.edu.vn</li>
+                        <li class="mb-1"><i class="bi bi-telephone me-1" aria-hidden="true"></i>0337 1088 24</li>
+                        <li><i class="bi bi-clock me-1" aria-hidden="true"></i>Thứ 2 - Thứ 7 (08:00 - 17:00)</li>
                     </ul>
                 </div>
             </div>

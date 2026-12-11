@@ -39,7 +39,7 @@
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <div>
                     <span class="text-muted small text-uppercase fw-semibold d-block">Gói hiện tại của bạn</span>
-                    <h4 class="fw-bold mb-0" style="color: #0e6b5e;">
+                    <h4 class="fw-bold mb-0 text-teal">
                         @quota.Plan.Name
                         @if (quota.ExpiresAt != null)
                         {
@@ -90,10 +90,10 @@
             <div class="col-lg-4">
                 <div class="pricing-card @(isPro ? "pricing-card-popular" : "") p-4 h-100 d-flex flex-column">
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <h4 class="fw-bold mb-0" style="color: #0e6b5e;">@plan.Name</h4>
+                        <h4 class="fw-bold mb-0 text-teal">@plan.Name</h4>
                         @if (isPro)
                         {
-                            <span class="badge bg-warning text-dark">Phổ biến nhất</span>
+                            <span class="badge badge-priority">Phổ biến nhất</span>
                         }
                         else if (isCurrent)
                         {

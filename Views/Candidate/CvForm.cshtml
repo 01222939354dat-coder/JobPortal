@@ -23,25 +23,24 @@
 
     <div class="row g-4">
         <div class="col-lg-7">
-            <!-- Khung Trợ lý AI viết CV -->
+            <!-- Khung gợi ý nội dung CV -->
             <div class="ai-panel mb-3">
                 <div class="d-flex justify-content-between align-items-center mb-2">
-                    <div class="fw-bold" style="color: #0e6b5e;">
-                        <i class="bi bi-stars text-warning me-1"></i>Trợ lý Gemini AI viết CV
+                    <div class="fw-bold text-teal">
+                        <i class="bi bi-pencil-square me-1" aria-hidden="true"></i>Gợi ý nội dung CV tự động
                     </div>
-                    <span class="badge bg-warning text-dark">AI Hỗ trợ</span>
                 </div>
                 <p class="small text-muted mb-2">
-                    Nhập nhanh kinh nghiệm, kỹ năng hoặc chuyên ngành của bạn (AI sẽ giữ trung thực thông tin bạn cung cấp và trình bày chuẩn HR).
+                    Nhập nhanh kinh nghiệm, kỹ năng hoặc chuyên ngành của bạn để tạo nháp và trình bày theo chuẩn tuyển dụng.
                 </p>
                 <textarea id="aiBackgroundNotes" class="form-control form-control-sm mb-2" rows="2"
                           placeholder="VD: Sinh viên năm 4 CNTT STU, biết C#, ASP.NET Core, SQL Server, đã làm đồ án web tuyển dụng JobPortal, TOEIC 650..."></textarea>
                 <div class="d-flex flex-wrap gap-2 align-items-center">
                     <button type="button" id="btnAiDraftFull" class="btn btn-sm btn-teal">
-                        <i class="bi bi-magic me-1"></i>AI tạo nháp toàn bộ CV
+                        <i class="bi bi-file-earmark-text me-1" aria-hidden="true"></i>Tạo nháp nội dung CV
                     </button>
                     <button type="button" id="btnAiImprove" class="btn btn-sm btn-outline-teal">
-                        <i class="bi bi-arrow-repeat me-1"></i>AI viết lại chuyên nghiệp hơn
+                        <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>Chuẩn hóa câu chữ
                     </button>
                     <span id="aiCvStatus" class="small text-muted" aria-live="polite"></span>
                 </div>
@@ -97,7 +96,7 @@
                             <div class="col-md-5">
                                 <label asp-for="Template" class="form-label fw-semibold"></label>
                                 <select asp-for="Template" class="form-select" id="TemplateSelect">
-                                    <option value="modern">Hiện đại (2 cột Teal)</option>
+                                    <option value="modern">Hiện đại (2 cột)</option>
                                     <option value="classic">Cổ điển (1 cột Trang trọng)</option>
                                     <option value="minimal">Tối giản (1 cột Tinh gọn)</option>
                                 </select>
@@ -436,7 +435,7 @@
                 btn1.disabled = true;
                 btn2.disabled = true;
                 statusEl.className = 'small text-teal fw-semibold d-inline-flex align-items-center gap-2';
-                statusEl.innerHTML = '<span><span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Gemini AI đang soạn nội dung CV...</span><button type="button" id="btnCancelCvAi" class="btn btn-outline-secondary btn-xs">Hủy</button>';
+                statusEl.innerHTML = '<span><span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Đang soạn nội dung CV...</span><button type="button" id="btnCancelCvAi" class="btn btn-outline-secondary btn-xs">Hủy</button>';
                 document.getElementById('btnCancelCvAi')?.addEventListener('click', () => controller.abort());
 
                 try {

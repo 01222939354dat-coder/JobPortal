@@ -101,7 +101,7 @@
                                     @if (item.IsCurrentlyFeatured)
                                     {
                                         <span class="badge badge-featured">
-                                            <i class="bi bi-star-fill text-warning me-1"></i>Nổi bật đến @item.FeaturedUntil!.Value.ToString("dd/MM")
+                                            Nổi bật đến @item.FeaturedUntil!.Value.ToString("dd/MM")
                                         </span>
                                     }
                                     @if (item.IsCurrentlyFeatured && item.IsUrgent)
@@ -154,9 +154,9 @@
                                 {
                                     @if (!item.IsCurrentlyFeatured && item.Deadline >= DateTime.Today)
                                     {
-                                        <button type="button" class="btn btn-sm btn-outline-warning text-dark btn-boost-job"
+                                        <button type="button" class="btn btn-sm btn-outline-teal btn-boost-job"
                                                 data-job-id="@item.Id" data-job-title="@item.Title">
-                                            <i class="bi bi-rocket-takeoff me-1"></i>Đẩy nổi bật
+                                            <i class="bi bi-pin-angle me-1" aria-hidden="true"></i>Đẩy nổi bật
                                         </button>
                                     }
                                     <form asp-action="Close" asp-route-id="@item.Id" method="post" class="d-inline"
@@ -189,9 +189,9 @@
         <div class="modal-content">
             <form id="boostJobForm" method="post">
                 @Html.AntiForgeryToken()
-                <div class="modal-header" style="background-color: #0e6b5e; color: #fff;">
-                    <h5 class="modal-title"><i class="bi bi-rocket-takeoff text-warning me-2"></i>Đẩy tin nổi bật</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-pin-angle me-2 text-teal" aria-hidden="true"></i>Đẩy tin nổi bật</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
                 </div>
                 <div class="modal-body">
                     <p class="mb-2">Tin tuyển dụng: <strong id="boostJobTitle"></strong></p>

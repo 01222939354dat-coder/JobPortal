@@ -7,14 +7,14 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
         <div class="page-title mb-0">
             <h3 class="mb-0">CV của tôi</h3>
-            <div class="small text-muted">Tạo CV trực tuyến (có ảnh đại diện &amp; AI gợi ý) hoặc tải lên file CV có sẵn để dùng ngay khi ứng tuyển</div>
+            <div class="small text-muted">Tạo CV trực tuyến (có ảnh đại diện &amp; gợi ý nội dung) hoặc tải lên file CV có sẵn để dùng ngay khi ứng tuyển</div>
         </div>
         <div class="d-flex flex-wrap gap-2">
             <button type="button" class="btn btn-outline-teal" data-bs-toggle="modal" data-bs-target="#uploadCvModal">
-                <i class="bi bi-cloud-upload-fill me-1"></i>Tải CV từ máy lên
+                <i class="bi bi-cloud-upload me-1" aria-hidden="true"></i>Tải CV từ máy lên
             </button>
             <a asp-action="CreateCv" class="btn btn-amber">
-                <i class="bi bi-plus-circle-fill me-1"></i>Tạo CV mới (hỗ trợ AI)
+                <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Tạo CV mới
             </a>
         </div>
     </div>
@@ -27,11 +27,11 @@
             </div>
             <h5 class="fw-bold mb-2">Bạn chưa có CV nào trên hệ thống</h5>
             <p class="text-muted mb-4">
-                Tạo CV chuyên nghiệp chỉ trong vài phút với 3 mẫu thiết kế + ảnh đại diện + trợ lý Gemini AI, hoặc tải lên file CV (.pdf, .doc, .docx) có sẵn của bạn.
+                Tạo CV chuyên nghiệp chỉ trong vài phút với 3 mẫu thiết kế, ảnh đại diện và công cụ gợi ý nội dung, hoặc tải lên file CV (.pdf, .doc, .docx) có sẵn của bạn.
             </p>
             <div class="d-flex flex-wrap justify-content-center gap-2">
                 <a asp-action="CreateCv" class="btn btn-teal btn-lg">
-                    <i class="bi bi-stars me-1"></i>Tạo CV đầu tiên ngay
+                    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Tạo CV đầu tiên ngay
                 </a>
                 <button type="button" class="btn btn-outline-teal btn-lg" data-bs-toggle="modal" data-bs-target="#uploadCvModal">
                     <i class="bi bi-cloud-upload me-1"></i>Tải file CV có sẵn
@@ -77,7 +77,7 @@
                                     </div>
                                 }
                                 <div class="min-w-0">
-                                    <h6 class="fw-bold mb-1 text-truncate" style="color: #0e6b5e;">@cv.FullName</h6>
+                                    <h6 class="fw-bold mb-1 text-truncate text-teal">@cv.FullName</h6>
                                     <div class="small text-muted text-truncate">
                                         @(string.IsNullOrWhiteSpace(cv.JobPosition) ? "Chưa nhập vị trí ứng tuyển" : cv.JobPosition)
                                     </div>
@@ -179,9 +179,9 @@
     <div class="modal-dialog">
         <div class="modal-content">
             <form id="uploadCvForm" asp-action="UploadCv" method="post" enctype="multipart/form-data">
-                <div class="modal-header" style="background-color: #0e6b5e; color: #fff;">
-                    <h5 class="modal-title"><i class="bi bi-cloud-upload me-2"></i>Tải CV có sẵn lên hệ thống</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-cloud-upload me-2" aria-hidden="true"></i>Tải CV có sẵn lên hệ thống</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
@@ -223,9 +223,9 @@
         <div class="modal-content">
             <form id="editUploadedCvForm" method="post" enctype="multipart/form-data">
                 @Html.AntiForgeryToken()
-                <div class="modal-header" style="background-color: #0e6b5e; color: #fff;">
-                    <h5 class="modal-title"><i class="bi bi-pencil-square me-2"></i>Cập nhật CV tải lên</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-pencil-square me-2" aria-hidden="true"></i>Cập nhật CV tải lên</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">

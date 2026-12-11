@@ -53,31 +53,27 @@
                     </a>
                     @if (Model.IsCurrentlyFeatured)
                     {
-                        <span class="badge badge-featured">
-                            <i class="bi bi-star-fill text-warning me-1"></i>Nổi bật
-                        </span>
+                        <span class="badge badge-featured">Nổi bật</span>
                     }
                     @if (Model.IsCurrentlyFeatured && Model.IsUrgent)
                     {
-                        <span class="badge badge-urgent">
-                            <i class="bi bi-lightning-charge-fill me-1"></i>Tuyển gấp
-                        </span>
+                        <span class="badge badge-urgent">Tuyển gấp</span>
                     }
                 </h6>
                 <div class="small text-muted mb-1">
-                    <i class="bi bi-building me-1"></i>@Model.Company?.Name
+                    @Model.Company?.Name
                 </div>
                 <div>
                     @if (Model.Location != null)
                     {
                         <span class="job-meta-tag">
-                            <i class="bi bi-geo-alt-fill text-danger me-1"></i>@Model.Location.Name
+                            <i class="bi bi-geo-alt text-muted me-1" aria-hidden="true"></i>@Model.Location.Name
                         </span>
                     }
                     @if (Model.Category != null)
                     {
                         <span class="job-meta-tag">
-                            <i class="bi bi-tag me-1"></i>@Model.Category.Name
+                            @Model.Category.Name
                         </span>
                     }
                 </div>
